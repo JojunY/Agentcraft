@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 import { u } from '../lib/url';
-import '../styles/landing.css';
+import '../styles/home-silk.css';
 
 const chapters = (await getCollection('chapters')).sort((a, b) => a.data.order - b.data.order);
 const ch = (n: string) => u(`ch/ch${n.padStart(2, '0')}/`);
@@ -13,7 +13,7 @@ const parts = [
   { name: '附录', no: '附', blurb: '时间线、阅读清单、术语表。' },
 ];
 
-const headline = ['Agent ', '是一个', '会自己动手、', '自己检查的', '循环'];
+const headline = ['Agent', '是一个循环。'];
 let ci = 0;
 
 // The run of the loop that the scroll story walks through. k = tokens added to context (K).
@@ -66,34 +66,25 @@ const stairs = [
 <Base current="home">
   <main>
     <!-- HERO -->
-    <section class="hero blue">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
+    <section class="hero" data-silk-window>
+      <div class="wrap hero-inner">
+        <div class="hero-meta">
+          <p class="it hero-kicker">a field guide to agents</p>
+          <p>25 章中文指南，7 个可以动手的图解<br />内容截至 2026-12</p>
+          <a class="scroll-cue" href="#xunhuan"><span aria-hidden="true"></span>往下滑</a>
+        </div>
+        <div class="hero-copy" data-silk-mask>
           <h1 class="kinetic" aria-label={headline.join('')}>
             {headline.map((w) => (
               <span class="w" aria-hidden="true">{[...w].map((c) => <span class="c" style={`--i:${ci++}`}>{c}</span>)}</span>
             ))}
           </h1>
-          <p class="hero-lede">聊天是你问一句、它答一句。Agent 拿到目标后，自己读文件、跑命令、看结果，不对就再改，直到达到你定的完成标准。</p>
-          <p class="hero-sub">这里从这件事讲起，一直讲到怎么搭能长期运行的 agent 系统：25 章完整指南，加上一组可以动手试的图解。</p>
+          <p class="hero-lede">它自己读文件、跑命令、看结果，不对就再改，直到达到你定的完成标准。</p>
+          <p class="hero-sub">从第一次用，讲到搭出能长期运行的 agent 系统。</p>
           <div class="hero-actions">
-            <a class="btn btn-lime" href="#xunhuan">往下滑，看它跑一圈</a>
+            <a class="btn btn-warm" href="#xunhuan">看它跑一圈</a>
             <a class="btn" href={ch('1')}>从第 1 章读起</a>
           </div>
-        </div>
-        <div class="hero-ring" aria-hidden="true">
-          <svg viewBox="0 0 400 400">
-            <defs><path id="ring-path" d="M200,24 a176,176 0 1,1 -0.1,0" /></defs>
-            <circle cx="200" cy="200" r="140" class="ring-track" />
-            <text class="ring-text" aria-hidden="true"><textPath href="#ring-path" textLength="1100" lengthAdjust="spacing">想　做　看结果　不对再改　再做　对照标准检查　交回　想　做　看结果　不对再改　再做　对照标准检查　交回　想　做　看结果　不对再改　再做　对照标准检查　交回　</textPath></text>
-            <g class="orbit"><circle cx="200" cy="60" r="26" class="pulse-halo" /><circle cx="200" cy="60" r="11" class="pulse" /></g>
-            <g class="st"><circle cx="200" cy="60" r="31" /><text x="200" y="67">你</text></g>
-            <g class="st"><circle cx="340" cy="200" r="31" /><text x="340" y="207">模型</text></g>
-            <g class="st"><circle cx="200" cy="340" r="31" /><text x="200" y="347">工具</text></g>
-            <g class="st"><circle cx="60" cy="200" r="31" /><text x="60" y="207">检查</text></g>
-            <text x="200" y="206" class="ring-center">循环</text>
-            <text x="200" y="236" class="ring-center-sub">直到达成标准</text>
-          </svg>
         </div>
       </div>
     </section>
@@ -370,7 +361,7 @@ const stairs = [
     </section>
 
     <!-- DIRECTORY -->
-    <section class="toc blue" id="mulu" aria-labelledby="toc-title">
+    <section class="toc" id="mulu" data-silk-window aria-labelledby="toc-title">
       <div class="wrap">
         <h2 id="toc-title" class="h2 h2-big">目录</h2>
         <div class="toc-parts">
