@@ -1,0 +1,312 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { u } from '../lib/url';
+import '../styles/home.css';
+
+const chapters = (await getCollection('chapters')).sort((a, b) => a.data.order - b.data.order);
+const parts = [
+  { name: '基础概念', blurb: '第一部分。聊天和 agent 的区别、必须先懂的概念、常见误解，以及在对话里就能用的做法。' },
+  { name: '用好 agent 工具', blurb: '第二部分。以 Claude Code 为例：skill、CLAUDE.md、让 agent 自己干到完成、多 agent、权限。' },
+  { name: '构建 agent 系统', blurb: '第三部分。循环、上下文、工具、编排、harness、状态与恢复、eval、成本、SDLC agent。' },
+  { name: '附录', blurb: '时间线、阅读清单、术语表。' },
+];
+const ch = (n: string) => u(`ch/ch${n.padStart(2, '0')}/`);
+
+const paths = [
+  { who: '只在聊天窗口里用过 AI', start: '从头读', links: [['1', '从"聊天"到"agent"'], ['2', '必须先懂的几个概念'], ['3', '常见误解'], ['4', '在对话中就能用的做法']] },
+  { who: '知道 agent、skill、MCP 是什么', start: '从第二部分开始', links: [['5', 'Agent 工具的部件'], ['6', '写一个 skill'], ['8', '让 agent 自己干到完成'], ['10', '权限与安全']] },
+  { who: '天天用 Claude Code，写过 skill 和 hook', start: '从第三部分开始，另外扫一眼 7.1、7.3、8.2–8.4、10.1–10.2', links: [['11', '先判断要不要用 agent'], ['12', 'Agent 循环'], ['13', '上下文工程'], ['15', '多 agent 与编排']] },
+  { who: '自己搭过 agent，做过编排和错误恢复', start: '快速翻第三部分，用第 24 章的清单对照', links: [['12', '12.3–12.4 出口与验证循环'], ['15', '15.3 按角色拆分的问题'], ['16', '16.4 Harness'], ['17', '17.6 状态与恢复'], ['24', '检查清单']] },
+];
+
+const myths = [
+  ['AI 记得我们上次聊的', '模型本身不记得。产品的"记忆"是自动记下的笔记，下次读进来；可能漏记、过时，可以在设置里查看和修改。'],
+  ['对话越长，它越了解我', '越长越容易遗忘和混淆前面的内容。换话题就开新对话。'],
+  ['它说做完了就是做完了', '模型评自己的结果会偏宽松。要它给证据，或另开对话检查。'],
+  ['多个 agent 一定比一个强', '同等任务下，多 agent 的 token 用量通常是单 agent 的 3–10 倍，多数任务单个 agent 更好。'],
+  ['提示词写得越凶越管用', '新模型对指令很敏感，全大写、"必须""CRITICAL"反而会让它过度执行。'],
+  ['Skill 就是一段很长的提示词', 'Skill 是按需加载的文件夹，可以带脚本、可以测试、可以在不同工具间通用。'],
+  ['Agent 越自主越好', '自主程度要和"能不能检查对错""能不能撤销"匹配。'],
+  ['换个更强的模型就能解决一切', '很多失败来自没说清完成标准、给错了上下文，或缺少检查环节。'],
+];
+---
+<Base current="home">
+  <main>
+    <!-- Hero: a live agent loop -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1><span>Agent 是一个</span><span>会自己动手、</span><span>自己检查的循环</span></h1>
+          <p class="lede">聊天是你问一句、它答一句。Agent 拿到目标后，会自己读文件、跑命令、看结果，不对就再改，直到达到你说的完成标准。用修一个 bug 的例子，一步步点着看。</p>
+          <p class="lede-sub">这个站从这里讲起，一直讲到怎么搭能长期运行的 agent 系统。内容是一份完整的中文指南，分 25 章，配了 7 个可以动手试的图解。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={ch('1')}>从第 1 章开始读</a>
+            <a class="btn" href="#cong-na-kaishi">按经验选起点</a>
+          </div>
+        </div>
+
+        <div class="sim" id="sim" aria-label="Agent 循环演示：修一个登录页的 bug">
+          <div class="sim-top">
+            <svg class="sim-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="42" fill="none" stroke="var(--rule)" stroke-width="2" />
+              <g class="ring-node" data-node="you"><circle cx="60" cy="18" r="12" /><text x="60" y="22">你</text></g>
+              <g class="ring-node" data-node="model"><circle cx="102" cy="60" r="12" /><text x="102" y="64">想</text></g>
+              <g class="ring-node" data-node="tool"><circle cx="60" cy="102" r="12" /><text x="60" y="106">做</text></g>
+              <g class="ring-node" data-node="verify"><circle cx="18" cy="60" r="12" /><text x="18" y="64">查</text></g>
+            </svg>
+            <div class="sim-task">
+              <span class="sim-task-label">任务</span>
+              修好登录页的 bug，<code>npm test</code> 全部通过才算完成
+            </div>
+          </div>
+          <ol class="sim-log" id="sim-log" aria-live="polite"></ol>
+          <div class="ctx">
+            <div class="ctx-head"><span>上下文窗口</span><span id="sim-ctx-num">0K / 200K</span></div>
+            <div class="ctx-bar" id="sim-ctx-bar"></div>
+            <p class="ctx-note">每一步的内容都留在上下文里，下一步要连同前面的一起重新发给模型。示意按 200K 窗口计。</p>
+          </div>
+          <div class="sim-controls">
+            <button class="btn btn-primary" id="sim-next" type="button">下一步</button>
+            <button class="btn" id="sim-auto" type="button" aria-pressed="false">自动播放</button>
+            <button class="btn" id="sim-reset" type="button">重来</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Starting point -->
+    <section class="band" id="cong-na-kaishi">
+      <div class="wrap">
+        <h2>从哪开始读</h2>
+        <p class="section-sub">一份文档从入门讲到工程实践，后面的章节会用到前面的概念。熟悉的部分可以跳过。</p>
+        <div class="paths">
+          <div class="paths-tabs" role="tablist" aria-label="你的经验">
+            {paths.map((p, i) => (
+              <button class="path-tab" role="tab" type="button" id={`path-tab-${i}`} aria-controls={`path-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{p.who}</button>
+            ))}
+          </div>
+          {paths.map((p, i) => (
+            <div class="path-panel" role="tabpanel" id={`path-${i}`} aria-labelledby={`path-tab-${i}`} hidden={i !== 0}>
+              <p class="path-start">{p.start}</p>
+              <ul class="path-links">
+                {p.links.map(([n, t]) => (
+                  <li><a href={ch(n)}><span class="num">{n}</span>{t}</a></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Widgets -->
+    <section id="tujie" class="widgets">
+      <div class="wrap">
+        <h2 class="widgets-title">图解</h2>
+        <p class="section-sub">每个图解对应指南里的一节，读完图解想深入，就点下面的链接。</p>
+      </div>
+
+      <!-- 1 context window -->
+      <article class="widget wrap" id="w-context">
+        <header class="widget-head">
+          <h3>上下文窗口是怎么被填满的</h3>
+          <p>模型每一轮能看到的，只有窗口里的东西。点按钮往里加内容，再试试压缩和清空。</p>
+        </header>
+        <div class="widget-body cw">
+          <div class="cw-bar-wrap">
+            <div class="cw-bar" id="cw-bar"></div>
+            <div class="cw-scale"><span>0</span><span>100K</span><span>200K</span></div>
+          </div>
+          <div class="cw-stats">
+            <p><strong id="cw-used">0K</strong> 已用</p>
+            <p><strong id="cw-cached">0K</strong> 可缓存的固定前缀</p>
+          </div>
+          <div class="cw-actions">
+            <button class="btn" type="button" data-cw="file">读一个大文件 +20K</button>
+            <button class="btn" type="button" data-cw="test">跑测试，日志 +30K</button>
+            <button class="btn" type="button" data-cw="mcp">接一个 MCP server +25K</button>
+            <button class="btn" type="button" data-cw="chat">来回对话 +5K</button>
+            <button class="btn" type="button" data-cw="compact">压缩（compaction）</button>
+            <button class="btn" type="button" data-cw="clear">/clear</button>
+          </div>
+          <p class="cw-msg" id="cw-msg" aria-live="polite">一开始，窗口里只有系统指令、工具说明和项目说明。这部分每轮都一样，可以缓存。</p>
+          <ul class="legend" id="cw-legend"></ul>
+        </div>
+        <a class="deeper" href={ch('13')}>细读：第 13 章 上下文工程</a>
+      </article>
+
+      <!-- 2 skill progressive disclosure -->
+      <article class="widget wrap" id="w-skill">
+        <header class="widget-head">
+          <h3>Skill 为什么装几十个也不占地方</h3>
+          <p>启动时只读每个 skill 的名字和简介；任务匹配了才打开正文；正文提到的资料，用到时才读。选一个任务看看。</p>
+        </header>
+        <div class="widget-body sk">
+          <div class="sk-tasks" role="radiogroup" aria-label="选一个任务">
+            <button class="btn" type="button" role="radio" aria-checked="true" data-sk="none">问一句今天的天气</button>
+            <button class="btn" type="button" role="radio" aria-checked="false" data-sk="report">写本周周报</button>
+            <button class="btn" type="button" role="radio" aria-checked="false" data-sk="test">给 parseUrl 补测试</button>
+          </div>
+          <div class="sk-list" id="sk-list"></div>
+          <p class="sk-total" id="sk-total" aria-live="polite"></p>
+        </div>
+        <a class="deeper" href={ch('6')}>细读：第 6 章 写一个 skill</a>
+      </article>
+
+      <!-- 3 myths -->
+      <article class="widget wrap" id="w-myths">
+        <header class="widget-head">
+          <h3>8 个常见误解</h3>
+          <p>点一下，看实际情况。</p>
+        </header>
+        <ul class="myths">
+          {myths.map(([m, t], i) => (
+            <li>
+              <button class="myth" type="button" aria-expanded="false" aria-controls={`myth-${i}`}>
+                <span class="myth-q">{m}</span>
+              </button>
+              <p class="myth-a" id={`myth-${i}`} hidden>{t}</p>
+            </li>
+          ))}
+        </ul>
+        <div class="myths-foot">
+          <button class="btn" type="button" id="myths-all">全部展开</button>
+          <a class="deeper" href={ch('3')}>细读：第 3 章 常见误解</a>
+        </div>
+      </article>
+
+      <!-- 4 chat / skill / agent -->
+      <article class="widget wrap" id="w-choose">
+        <header class="widget-head">
+          <h3>用聊天、固定指令、skill 还是 agent</h3>
+          <p>勾上符合你这件事的情况，答案取最靠后的那一级。</p>
+        </header>
+        <div class="widget-body ch">
+          <ol class="ch-qs">
+            <li><label><input type="checkbox" data-lvl="2" /> 每次开新对话，都要重新交代同样的背景（技术栈、写作风格、禁区）</label></li>
+            <li><label><input type="checkbox" data-lvl="3" /> 这类任务有固定步骤、模板或检查脚本，但不是每次都用得上</label></li>
+            <li><label><input type="checkbox" data-lvl="4" /> 需要它自己读写文件、跑命令、反复试直到通过</label></li>
+            <li><label><input type="checkbox" data-lvl="5" /> 需要定时运行或由事件触发，而且没人在旁边</label></li>
+            <li class="ch-sub" id="ch-sub" hidden><label><input type="checkbox" id="ch-auto" /> 结果能自动检查对错</label></li>
+          </ol>
+          <div class="ch-out" id="ch-out" aria-live="polite"></div>
+        </div>
+        <a class="deeper" href={u('ch/ch04/#45-用哪一种按顺序问自己')}>细读：4.5 用哪一种</a>
+      </article>
+
+      <!-- 5 split by role vs context -->
+      <article class="widget wrap" id="w-split">
+        <header class="widget-head">
+          <h3>多 agent 怎么拆：按角色，还是按上下文</h3>
+          <p>把一个 feature 交给规划、编码、测试、评审四个 agent，每交接一次，细节就少一点。</p>
+        </header>
+        <div class="widget-body sp">
+          <div class="seg" role="radiogroup" aria-label="拆分方式">
+            <button class="btn" type="button" role="radio" aria-checked="true" data-sp="role">按角色拆</button>
+            <button class="btn" type="button" role="radio" aria-checked="false" data-sp="ctx">按上下文拆</button>
+          </div>
+          <div class="sp-stage" id="sp-stage"></div>
+          <p class="sp-note" id="sp-note"></p>
+          <table class="sp-table">
+            <thead><tr><th>适合的拆分边界</th><th>不适合的拆分边界</th></tr></thead>
+            <tbody>
+              <tr><td>相互独立的研究方向</td><td>同一项工作的先后阶段</td></tr>
+              <tr><td>有清晰 API 契约的组件</td><td>紧耦合的组件</td></tr>
+              <tr><td>只需要产物和标准的黑盒验证</td><td>需要共享状态的任务</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="deeper" href={ch('15')}>细读：第 15 章 多 agent 与编排</a>
+      </article>
+
+      <!-- 6 pass@k vs pass^k -->
+      <article class="widget wrap" id="w-pass">
+        <header class="widget-head">
+          <h3>单次 90% 的 agent 可靠吗</h3>
+          <p>同一个任务跑 k 次。pass@k 是至少成功一次，看能力上限；pass^k 是每次都成功，看可靠性。面向用户的 agent 更该看后者。</p>
+        </header>
+        <div class="widget-body ps">
+          <div class="ps-controls">
+            <label>单次成功率 <output id="ps-p-out">90%</output>
+              <input type="range" id="ps-p" min="50" max="99" value="90" />
+            </label>
+            <label>运行次数 k <output id="ps-k-out">3</output>
+              <input type="range" id="ps-k" min="1" max="10" value="3" />
+            </label>
+          </div>
+          <div class="ps-nums">
+            <div class="ps-num who-pass"><span class="big" id="ps-at">99.9%</span><span>pass@k，至少成功一次</span></div>
+            <div class="ps-num who-fail"><span class="big" id="ps-pow">72.9%</span><span>pass^k，每次都成功</span></div>
+          </div>
+          <svg class="ps-chart" id="ps-chart" viewBox="0 0 320 150" role="img" aria-label="随 k 增大，pass@k 上升、pass^k 下降"></svg>
+        </div>
+        <a class="deeper" href={u('ch/ch19/')}>细读：第 19 章 Eval</a>
+      </article>
+
+      <!-- 7 cost -->
+      <article class="widget wrap" id="w-cost">
+        <header class="widget-head">
+          <h3>一次 agent 任务大概花多少钱</h3>
+          <p>Agent 每走一步，都把整段上下文重新发给模型。花多少，主要看上下文有多长、走了多少步、缓存命中多少。价格截至 2026-12，以官方为准。</p>
+        </header>
+        <div class="widget-body co">
+          <div class="co-controls">
+            <label>模型
+              <select id="co-model">
+                <option value="fable">Fable 5.2</option>
+                <option value="opus">Opus 5.5</option>
+                <option value="sonnet" selected>Sonnet 5.5</option>
+                <option value="haiku">Haiku 5.5</option>
+              </select>
+            </label>
+            <label>轮数 <output id="co-turns-out">40</output>
+              <input type="range" id="co-turns" min="5" max="200" step="5" value="40" />
+            </label>
+            <label>每轮平均上下文 <output id="co-ctx-out">50K</output>
+              <input type="range" id="co-ctx" min="5" max="400" step="5" value="50" />
+            </label>
+            <label>缓存命中率 <output id="co-hit-out">90%</output>
+              <input type="range" id="co-hit" min="0" max="98" step="1" value="90" />
+            </label>
+            <label>每轮输出（含思考） <output id="co-out-out">2000</output>
+              <input type="range" id="co-out" min="200" max="10000" step="100" value="2000" />
+            </label>
+          </div>
+          <div class="co-result">
+            <p class="co-total"><span class="big" id="co-total">$1.48</span><span>估算花费</span></p>
+            <div class="co-bars" id="co-bars"></div>
+            <p class="co-compare" id="co-compare"></p>
+            <p class="co-warn" id="co-warn" hidden></p>
+          </div>
+        </div>
+        <p class="widget-fine">算法：缓存读取按基础输入价打折（Fable 2.5%，Opus 和 Sonnet 5%，Haiku 10%）；未命中的部分按写入 5 分钟缓存计，1.25 倍输入价。没算工具调用本身的费用和 subagent。</p>
+        <a class="deeper" href={ch('21')}>细读：第 21 章 成本</a>
+      </article>
+    </section>
+
+    <!-- Directory -->
+    <section class="band toc" id="mulu">
+      <div class="wrap">
+        <h2>目录</h2>
+        <div class="toc-parts">
+          {parts.map((p) => (
+            <div class="toc-part">
+              <h3>{p.name}</h3>
+              <p class="toc-blurb">{p.blurb}</p>
+              <ol class="toc-list">
+                {chapters.filter((c) => c.data.part === p.name).map((c) => (
+                  <li><a href={u(`ch/${c.id}/`)}><span class="num">{c.data.num ?? ''}</span><span>{c.data.title}</span></a></li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import '../scripts/home.ts';
+</script>

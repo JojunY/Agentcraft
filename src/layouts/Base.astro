@@ -1,0 +1,48 @@
+---
+import '../styles/global.css';
+import { u } from '../lib/url';
+interface Props { title?: string; description?: string; current?: string }
+const { title, description = 'AI agent 从入门到工程实践：用互动图解讲清楚 agent、skill、上下文、harness 和验证循环，附完整中文指南。', current } = Astro.props;
+const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从入门到工程实践';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href={u()}>
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="var(--model)" stroke-width="2.4" stroke-dasharray="40 14" />
+            <circle cx="12" cy="3.6" r="2.4" fill="var(--tool)" />
+            <circle cx="12" cy="12" r="2.6" fill="var(--pass)" />
+          </svg>
+          agentcraft
+        </a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href={u('#tujie')} aria-current={current === 'home' ? 'page' : undefined}>图解</a>
+          <a href={u('#mulu')}>目录</a>
+          <a href={u('ch/appendix-c/')} aria-current={current === 'appendix-c' ? 'page' : undefined}>术语表</a>
+        </nav>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-foot">
+      <div class="wrap">
+        <p>内容截至 2026-12-10。产品状态变化快，标为 beta 或 research preview 的功能以官方文档为准。</p>
+        <p>标"（二手）"的内容来自第三方整理的演讲稿。来源见 <a href={u('ch/appendix-b/')}>阅读清单</a>。</p>
+        <p><a href="https://github.com/JojunY/agentcraft">GitHub 上的源文件</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { u } from '../../lib/url';
+import '../../styles/chapter.css';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('chapters')).sort((a, b) => a.data.order - b.data.order);
+  return all.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, prev: all[i - 1] ?? null, next: all[i + 1] ?? null },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content, headings } = await render(entry);
+const toc = headings.filter((h) => h.depth === 3);
+const label = (e: typeof entry) => (e.data.num ? `${/^\d+$/.test(e.data.num) ? '第 ' + e.data.num + ' 章' : '附录 ' + e.data.num}` : '要点');
+const firstPara = (entry.body ?? '').split('\n').find((l) => l.trim() && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('```'));
+const description = firstPara ? firstPara.replace(/[*`\[\]()]/g, '').slice(0, 110) : undefined;
+---
+<Base title={entry.data.title} description={description} current={entry.id}>
+  <main class="chapter">
+    <header class="ch-head">
+      <div class="prose-wrap">
+        <p class="crumb"><a href={u('#mulu')}>目录</a><span aria-hidden="true">/</span>{entry.data.part}</p>
+        <div class="ch-title-row">
+          {entry.data.num && <span class="ch-num" aria-hidden="true">{entry.data.num}</span>}
+          <h1><span class="visually-hidden">{label(entry)}：</span>{entry.data.title}</h1>
+        </div>
+      </div>
+    </header>
+
+    {toc.length > 2 && (
+      <nav class="prose-wrap ch-toc" aria-label="本章小节">
+        <details>
+          <summary>本章 {toc.length} 节</summary>
+          <ol>
+            {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          </ol>
+        </details>
+      </nav>
+    )}
+
+    <article class="prose prose-wrap">
+      <Content />
+    </article>
+
+    <nav class="prose-wrap pager" aria-label="上一章和下一章">
+      {prev ? (
+        <a class="pager-prev" href={u(`ch/${prev.id}/`)}><span>上一章</span>{prev.data.title}</a>
+      ) : <span />}
+      {next ? (
+        <a class="pager-next" href={u(`ch/${next.id}/`)}><span>下一章</span>{next.data.title}</a>
+      ) : <a class="pager-next" href={u()}><span>回到首页</span>图解和目录</a>}
+    </nav>
+  </main>
+</Base>
