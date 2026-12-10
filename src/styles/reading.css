@@ -1,0 +1,49 @@
+.ch-head { padding-block: 2.2rem 3rem; margin-bottom: 2.4rem; }
+.crumb { font-size: var(--s-1); color: var(--band-soft); margin: 0 0 1.4rem; display: flex; gap: .5rem; }
+.crumb a { color: var(--band-soft); }
+.ch-title-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.1rem; align-items: end; }
+.ch-num {
+  font-family: var(--display); font-weight: 900; font-size: clamp(4.5rem, 16vw, 8rem);
+  line-height: .8; color: var(--lime); letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+}
+.ch-head h1 { font-family: var(--display); font-weight: 900; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.25; margin: 0; text-wrap: balance; }
+
+.ch-toc details { background: var(--mist); border-radius: 12px; padding: .7rem 1rem; margin-bottom: 2rem; }
+.ch-toc summary { cursor: pointer; font-size: var(--s-1); font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.ch-toc summary::-webkit-details-marker { display: none; }
+.ch-toc summary::after { content: "+"; margin-left: auto; font-family: var(--display); font-size: 1.2rem; color: var(--blue); }
+.ch-toc details[open] summary::after { content: "−"; }
+.ch-toc ol { list-style: none; margin: .5rem 0 .2rem; padding: 0; font-size: var(--s-1); display: grid; gap: .3rem; }
+.ch-toc a { color: var(--ink); text-decoration: none; }
+.ch-toc a:hover { color: var(--blue); text-decoration: underline; }
+
+.prose { line-height: 1.9; }
+.prose > :first-child { margin-top: 0; }
+.prose h3 { font-family: var(--display); font-weight: 900; font-size: clamp(1.4rem, 3.4vw, 1.75rem); line-height: 1.35; margin: 3rem 0 .9rem; scroll-margin-top: 1rem; }
+.prose h3::before { content: ""; display: block; width: 2.4rem; height: 5px; border-radius: 3px; background: var(--blue); margin-bottom: .9rem; }
+.prose h4 { font-size: var(--s1); margin: 2rem 0 .6rem; line-height: 1.45; }
+.prose p { margin: 0 0 1.15rem; }
+.prose ul, .prose ol { padding-left: 1.4rem; margin: 0 0 1.25rem; }
+.prose li { margin-bottom: .4rem; }
+.prose li > ul, .prose li > ol { margin: .4rem 0 0; }
+.prose li::marker { color: var(--blue); font-weight: 700; }
+.prose strong { font-weight: 700; background: linear-gradient(transparent 62%, var(--lime-soft) 62%); }
+.prose blockquote { margin: 1.4rem 0; padding: .8rem 1.1rem; border-radius: 0 10px 10px 0; border-left: 4px solid var(--blue); background: var(--mist); }
+.prose blockquote p:last-child { margin: 0; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.4rem 0; }
+.prose :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--mist); padding: .1em .38em; border-radius: 5px; overflow-wrap: anywhere; }
+.prose pre { font-family: var(--mono); font-size: .82rem; line-height: 1.7; padding: 1.1rem 1.2rem; border-radius: 12px; overflow-x: auto; margin: 0 0 1.4rem; background: var(--code-bg) !important; }
+@media (min-width: 980px) { .prose pre { margin-inline: -2rem; } }
+.prose pre code { font-family: inherit; }
+
+.prose table { border-collapse: collapse; width: 100%; font-size: var(--s-1); line-height: 1.65; margin: 0 0 1.5rem; display: block; overflow-x: auto; }
+@media (min-width: 980px) { .prose table { width: calc(100% + 4rem); margin-inline: -2rem; display: table; } }
+.prose th, .prose td { text-align: left; vertical-align: top; padding: .6rem .9rem .6rem 0; border-bottom: 1px solid var(--rule); min-width: 6em; }
+.prose th { font-weight: 700; border-bottom: 2px solid var(--blue); }
+
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4rem; margin-bottom: 4rem; }
+.pager a { display: grid; gap: .3rem; text-decoration: none; color: var(--ink); font-family: var(--display); font-weight: 900; font-size: var(--s1); line-height: 1.4; background: var(--mist); border-radius: 14px; padding: 1rem 1.1rem; transition: background-color .15s, color .15s; }
+.pager a span { font-family: var(--sans); font-weight: 400; font-size: var(--s-1); color: var(--muted); }
+.pager a:hover { background: #2424e6; color: #fff; }
+.pager a:hover span { color: rgba(255, 255, 255, .75); }
+.pager-next { text-align: right; }

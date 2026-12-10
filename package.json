@@ -10,8 +10,6 @@
     "split": "node scripts/split-guide.mjs"
   },
   "dependencies": {
-    "@fontsource/bricolage-grotesque": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
     "astro": "^5.18.2"
   }
 }

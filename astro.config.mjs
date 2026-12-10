@@ -8,6 +8,6 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   markdown: {
-    shikiConfig: { theme: 'github-light', wrap: false },
+    shikiConfig: { theme: 'github-dark-default', wrap: false },
   },
 });
