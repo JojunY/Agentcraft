@@ -19,14 +19,17 @@ const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从�
     <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Noto+Serif+SC:wght@400;700;900&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Poppins:wght@500;600&family=JetBrains+Mono:wght@400;600&family=Noto+Serif+SC:wght@400;700;900&display=swap" />
   </head>
   <body>
     <canvas id="silk" aria-hidden="true"></canvas>
     <div class="grain" aria-hidden="true"></div>
     <header class="site-head">
       <div class="wrap">
-        <a class="brand" href={u()}>agentcraft</a>
+        <a class="brand" href={u()}>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd2ae"/><stop offset=".55" stop-color="#ff8a4c"/><stop offset="1" stop-color="#c7a8ff"/></linearGradient></defs><path d="M4 21c5-10 9 3 14-5.5S25 9.5 28 12" fill="none" stroke="url(#bm)" stroke-width="4.2" stroke-linecap="round"/></svg>
+          agentcraft
+        </a>
         <nav class="site-nav" aria-label="主导航">
           <a href={u('#tujie')}>图解</a>
           <a href={u('#mulu')}>目录</a>

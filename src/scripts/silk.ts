@@ -14,25 +14,24 @@ if (canvas && gl) {
 uniform vec2 r;uniform float t;uniform vec2 m;uniform vec4 box;uniform float dim;
 void main(){
   vec2 uv=gl_FragCoord.xy/r;
-  vec2 p=uv*vec2(r.x/r.y,1.)*2.1;float tt=t*.16;
+  vec2 p=uv*vec2(r.x/r.y,1.)*2.2;float tt=t*.18;
   for(int i=1;i<6;i++){float fi=float(i);
     p.x+=.55/fi*sin(fi*2.3*p.y+tt+.3*fi+m.x)+.6;
     p.y+=.45/fi*cos(fi*1.9*p.x+tt+.5*fi+m.y)-.4;}
   float v=.5+.5*sin(p.x+p.y);
   float sh=pow(.5+.5*sin(p.x*1.3-p.y*.7+tt*2.),6.);
-  vec3 deep=vec3(.086,.039,.059),plum=vec3(.27,.07,.16),rust=vec3(.55,.18,.08),apricot=vec3(1.,.54,.3),cream=vec3(1.,.9,.78),lilac=vec3(.62,.5,.85);
-  vec3 col=mix(deep,plum,smoothstep(.0,.35,v));
-  col=mix(col,rust,smoothstep(.3,.6,v));
-  col=mix(col,apricot,smoothstep(.55,.85,v));
-  col=mix(col,cream,smoothstep(.86,1.,v));
-  col=mix(col,lilac,.35*smoothstep(.2,.0,abs(v-.42)));
-  col+=sh*.28*vec3(1.,.85,.75);
-  col*=.72+.28*uv.y;
+  vec3 wine=vec3(.25,.06,.18),rust=vec3(.42,.12,.05),apricot=vec3(.95,.45,.22),cream=vec3(1.,.86,.7);
+  vec3 deep=vec3(.086,.039,.059),plumdark=vec3(.17,.04,.11);
+  vec3 col=mix(wine,rust,smoothstep(.0,.4,v));
+  col=mix(col,apricot,smoothstep(.35,.75,v));
+  col=mix(col,cream,smoothstep(.75,1.,v));
+  col+=sh*.35;
+  col*=.75+.25*uv.y;
   // dark pool behind the marked text block
   vec2 q=(gl_FragCoord.xy-box.xy)/max(box.zw,vec2(1.));
   float d=length(q);
-  float pool=1.-smoothstep(.45,1.2,d);
-  col=mix(col,deep*1.05+col*.06,pool*.94);
+  float pool=1.-smoothstep(.5,1.15,d);
+  col=mix(col,plumdark+col*.07,pool*.86);
   col=mix(col,deep,dim);
   gl_FragColor=vec4(col,1.);
 }`;
@@ -55,7 +54,7 @@ void main(){
   const U = (n: string) => gl.getUniformLocation(pr, n);
   const ur = U('r'), ut = U('t'), um = U('m'), ub = U('box'), ud = U('dim');
 
-  const SCALE = window.innerWidth < 700 ? 0.45 : 0.6;
+  const SCALE = window.innerWidth < 700 ? 0.5 : 0.75;
   let k = 1;
   const size = () => {
     k = SCALE * Math.min(window.devicePixelRatio || 1, 2);
