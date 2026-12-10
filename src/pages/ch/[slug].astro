@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
 import { u } from '../../lib/url';
-import SilkRibbon from '../../components/SilkRibbon.astro';
+import SilkPearl from '../../components/SilkPearl.astro';
 import '../../styles/reading.css';
 
 export async function getStaticPaths() {
@@ -20,13 +20,13 @@ const label = (e: typeof entry) => (e.data.num ? `${/^\d+$/.test(e.data.num) ? '
 const firstPara = (entry.body ?? '').split('\n').find((l) => l.trim() && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('```'));
 const description = firstPara ? firstPara.replace(/[*`\[\]()]/g, '').slice(0, 110) : undefined;
 ---
-<Base title={entry.data.title} description={description} current={entry.id}>
-  <SilkRibbon />
+<Base title={entry.data.title} description={description} current={entry.id} order={entry.data.order}>
+  <SilkPearl />
   <main class="chapter">
     <header class="ch-head" data-silk-window>
       <div class="ch-head-inner" data-silk-mask>
         <p class="crumb"><a href={u('#mulu')}>目录</a><span aria-hidden="true">/</span>{entry.data.part}</p>
-        {entry.data.num && <span class="ch-num" aria-hidden="true">{entry.data.num}</span>}
+        {entry.data.num && <span class="ch-num-clip" aria-hidden="true"><span class="ch-num">{entry.data.num}</span></span>}
         <h1><span class="visually-hidden">{label(entry)}：</span>{entry.data.title}</h1>
       </div>
     </header>

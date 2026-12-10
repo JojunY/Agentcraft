@@ -3,7 +3,11 @@
 .ch-head-inner { width: min(100% - 2.5rem, 52rem); margin-inline: auto; }
 .crumb { font-size: var(--s-1); color: var(--cream-2); margin: 0 0 1.2rem; display: flex; gap: .5rem; flex-wrap: wrap; }
 .crumb a { color: var(--cream-2); }
-.ch-num { display: block; font-family: var(--italic); font-style: italic; font-size: clamp(5.5rem, 18vw, 10rem); line-height: .8; color: var(--cream); letter-spacing: -0.02em; margin-bottom: .6rem; }
+.ch-num-clip { display: block; overflow: hidden; padding: .15em .1em 0 0; margin: -.15em 0 .6rem; }
+.ch-num { display: inline-block; animation: odometer 1s cubic-bezier(.2, .8, .2, 1) .35s both; font-family: var(--italic); font-style: italic; font-size: clamp(5.5rem, 18vw, 10rem); line-height: .8; color: var(--cream); letter-spacing: -0.02em; }
+@keyframes odometer { from { transform: translateY(105%) rotate(4deg); opacity: 0; } }
+.ch-head h1 { animation: titleIn 1s cubic-bezier(.2, .8, .2, 1) .5s both; }
+@keyframes titleIn { from { opacity: 0; filter: blur(12px); transform: translateY(.3em); } }
 .ch-head h1 { font-family: var(--display); font-weight: 900; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.2; margin: 0; letter-spacing: -0.02em; text-wrap: balance; text-shadow: 0 4px 40px rgba(22, 10, 15, .5); }
 
 .paper { background: var(--paper); color: var(--ink); padding: 3rem 0 4rem; border-radius: 28px 28px 0 0; position: relative; }

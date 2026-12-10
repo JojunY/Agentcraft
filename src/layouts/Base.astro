@@ -1,12 +1,12 @@
 ---
 import '../styles/global.css';
 import { u } from '../lib/url';
-interface Props { title?: string; description?: string; current?: string }
-const { title, description = 'AI agent 从入门到工程实践：用可以动手试的图解讲清楚 agent、skill、上下文、harness 和验证循环，附完整中文指南。', current } = Astro.props;
+interface Props { title?: string; description?: string; current?: string; order?: number }
+const { order = 0, title, description = 'AI agent 从入门到工程实践：用可以动手试的图解讲清楚 agent、skill、上下文、harness 和验证循环，附完整中文指南。', current } = Astro.props;
 const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从入门到工程实践';
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-order={order}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,6 +21,17 @@ const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从�
         var r = localStorage.getItem('agentcraft-reading');
         document.documentElement.dataset.reading = r || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
       } catch (e) { document.documentElement.dataset.reading = 'day'; }
+      // page turns: remember where we came from, then pick the direction on arrival
+      addEventListener('pageswap', function () {
+        try { sessionStorage.setItem('ac-from', document.documentElement.dataset.order || '0'); } catch (e) {}
+      });
+      addEventListener('pagereveal', function (e) {
+        if (!e.viewTransition) return;
+        var from = 0;
+        try { from = +(sessionStorage.getItem('ac-from') || 0); } catch (err) {}
+        var me = +(document.documentElement.dataset.order || 0);
+        e.viewTransition.types.add(me >= from ? 'forward' : 'back');
+      });
     </script>
     <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

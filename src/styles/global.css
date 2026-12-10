@@ -91,6 +91,21 @@ a { color: var(--apricot-2); text-underline-offset: 3px; }
 .btn-warm { background: var(--apricot); border-color: var(--apricot); color: var(--ground); font-weight: 700; }
 .btn-warm:hover { background: var(--apricot-2); border-color: var(--apricot-2); }
 
+/* ---------- page turns between pages (cross-document view transitions) ----------
+   forward: the current page sinks back like a card in a stack, the next page rises
+   over it as a sheet with rounded top corners. back: the reverse. */
+@view-transition { navigation: auto; }
+::view-transition-group(root) { animation-duration: .75s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
+html:active-view-transition-type(forward)::view-transition-old(root) { animation: sinkBack .75s cubic-bezier(.3, .8, .2, 1) both; }
+html:active-view-transition-type(forward)::view-transition-new(root) { animation: riseSheet .75s cubic-bezier(.3, .8, .2, 1) both; }
+html:active-view-transition-type(back)::view-transition-old(root) { animation: dropSheet .7s cubic-bezier(.5, 0, .3, 1) both; z-index: 2; }
+html:active-view-transition-type(back)::view-transition-new(root) { animation: comeForward .7s cubic-bezier(.3, .8, .2, 1) both; }
+@keyframes sinkBack { to { transform: scale(.93) translateY(-2%); opacity: .35; filter: blur(3px); border-radius: 24px; } }
+@keyframes riseSheet { from { transform: translateY(100%); clip-path: inset(0 0 0 0 round 28px 28px 0 0); } to { transform: none; clip-path: inset(0 0 0 0 round 0); } }
+@keyframes dropSheet { to { transform: translateY(100%); clip-path: inset(0 0 0 0 round 28px 28px 0 0); } }
+@keyframes comeForward { from { transform: scale(.93) translateY(-2%); opacity: .35; filter: blur(3px); } }
+
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
