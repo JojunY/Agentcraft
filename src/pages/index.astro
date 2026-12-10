@@ -102,6 +102,9 @@ const stairs = [
               <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="term-title">agent：修登录页 bug</span>
               <span class="term-phase" id="term-phase">待命</span>
+              <button class="term-min" id="term-min" type="button" data-tip="往右滑或点这里，收到边上" aria-label="收起到屏幕边缘，让它在后台继续跑">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
             </div>
             <ol class="term-log" id="term-log" aria-live="polite"></ol>
             <div class="term-ctx">
@@ -122,6 +125,12 @@ const stairs = [
           ))}
         </ol>
       </div>
+      <button class="pip-tab" id="pip-tab" type="button" aria-label="展开 agent 窗口" hidden>
+        <span class="pip-dot" id="pip-dot"></span>
+        <span class="pip-k" id="pip-k">14K</span>
+        <span class="pip-bar"><i id="pip-fill"></i></span>
+        <span class="pip-label" id="pip-label">后台运行</span>
+      </button>
       <div class="wrap story-foot">
         <a class="more" href={ch('12')}>细读：第 12 章 Agent 循环与 loop engineering</a>
       </div>

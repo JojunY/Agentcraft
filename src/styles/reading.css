@@ -68,7 +68,4 @@
 .paper, .paper * { transition: background-color .45s ease, color .45s ease, border-color .45s ease; }
 @media (prefers-reduced-motion: reduce) { .paper, .paper * { transition: none; } }
 
-/* the circle of night/day spreads from the bead */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: dusk .9s cubic-bezier(.6, .05, .25, 1) both; }
-@keyframes dusk { from { clip-path: circle(0 at var(--vx, 90%) var(--vy, 10%)); } to { clip-path: circle(150vmax at var(--vx, 90%) var(--vy, 10%)); } }
+:root.no-fade .paper, :root.no-fade .paper * { transition: none !important; }
