@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { getCollection, render } from 'astro:content';
 import { u } from '../../lib/url';
+import ReadingCord from '../../components/ReadingCord.astro';
 import '../../styles/reading.css';
 
 export async function getStaticPaths() {
@@ -20,6 +21,7 @@ const firstPara = (entry.body ?? '').split('\n').find((l) => l.trim() && !l.star
 const description = firstPara ? firstPara.replace(/[*`\[\]()]/g, '').slice(0, 110) : undefined;
 ---
 <Base title={entry.data.title} description={description} current={entry.id}>
+  <ReadingCord />
   <main class="chapter">
     <header class="ch-head" data-silk-window>
       <div class="ch-head-inner" data-silk-mask>

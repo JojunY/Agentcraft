@@ -16,6 +16,12 @@ const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从�
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <script is:inline>
+      try {
+        var r = localStorage.getItem('agentcraft-reading');
+        document.documentElement.dataset.reading = r || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+      } catch (e) { document.documentElement.dataset.reading = 'day'; }
+    </script>
     <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

@@ -7,15 +7,15 @@
 .ch-head h1 { font-family: var(--display); font-weight: 900; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.2; margin: 0; letter-spacing: -0.02em; text-wrap: balance; text-shadow: 0 4px 40px rgba(22, 10, 15, .5); }
 
 .paper { background: var(--paper); color: var(--ink); padding: 3rem 0 4rem; border-radius: 28px 28px 0 0; position: relative; }
-.paper a { color: #a8381f; }
+.paper a { color: var(--paper-link); }
 .ch-toc details { background: var(--paper-2); border-radius: 14px; padding: .7rem 1rem; margin-bottom: 2.2rem; }
 .ch-toc summary { cursor: pointer; font-size: var(--s-1); font-weight: 700; min-height: 32px; display: flex; align-items: center; list-style: none; }
 .ch-toc summary::-webkit-details-marker { display: none; }
-.ch-toc summary::after { content: "+"; margin-left: auto; font-family: var(--italic); font-size: 1.5rem; color: #a8381f; }
+.ch-toc summary::after { content: "+"; margin-left: auto; font-family: var(--italic); font-size: 1.5rem; color: var(--paper-link); }
 .ch-toc details[open] summary::after { content: "−"; }
 .ch-toc ol { list-style: none; margin: .5rem 0 .2rem; padding: 0; font-size: var(--s-1); display: grid; gap: .3rem; }
 .ch-toc a { color: var(--ink); text-decoration: none; }
-.ch-toc a:hover { color: #a8381f; text-decoration: underline; }
+.ch-toc a:hover { color: var(--paper-link); text-decoration: underline; }
 
 .prose { line-height: 1.95; font-size: 1.0625rem; }
 .prose > :first-child { margin-top: 0; }
@@ -25,13 +25,13 @@
 .prose ul, .prose ol { padding-left: 1.4rem; margin: 0 0 1.3rem; }
 .prose li { margin-bottom: .45rem; }
 .prose li > ul, .prose li > ol { margin: .4rem 0 0; }
-.prose li::marker { color: #c2452a; }
-.prose strong { font-weight: 700; background: linear-gradient(transparent 60%, rgba(255, 138, 76, .28) 60%); }
+.prose li::marker { color: var(--paper-accent); }
+.prose strong { font-weight: 700; background: linear-gradient(transparent 60%, var(--paper-mark) 60%); }
 .prose blockquote { margin: 1.5rem 0; padding: .9rem 1.2rem; border-radius: 14px; background: var(--paper-2); color: var(--ink); }
 .prose blockquote p:last-child { margin: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--paper-rule); margin: 2.6rem 0; }
 .prose :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--paper-2); padding: .1em .38em; border-radius: 5px; overflow-wrap: anywhere; }
-.prose pre { font-family: var(--mono); font-size: .82rem; line-height: 1.7; padding: 1.1rem 1.2rem; border-radius: 14px; overflow-x: auto; margin: 0 0 1.4rem; background: #1d0e15 !important; }
+.prose pre { font-family: var(--mono); font-size: .82rem; line-height: 1.7; padding: 1.1rem 1.2rem; border-radius: 14px; overflow-x: auto; margin: 0 0 1.4rem; background: var(--paper-code) !important; }
 @media (min-width: 980px) { .prose pre { margin-inline: -2rem; } }
 .prose pre code { font-family: inherit; }
 .prose table { border-collapse: collapse; width: 100%; font-size: var(--s-1); line-height: 1.7; margin: 0 0 1.5rem; display: block; overflow-x: auto; }
@@ -45,3 +45,30 @@
 .pager a:hover { background: var(--ink); color: var(--paper); }
 .pager a:hover span { color: var(--apricot-2); }
 .pager-next { text-align: right; }
+
+/* ---------- day / night reading ---------- */
+:root {
+  --paper-link: #a8381f;
+  --paper-accent: #c2452a;
+  --paper-mark: rgba(255, 138, 76, .28);
+  --paper-code: #1d0e15;
+}
+:root[data-reading="night"] {
+  --paper: #1d1017;
+  --paper-2: #2a1721;
+  --ink: #efe2d6;
+  --ink-2: #b8a29d;
+  --paper-rule: rgba(239, 226, 214, .14);
+  --paper-link: #ffb37f;
+  --paper-accent: #ff8a4c;
+  --paper-mark: rgba(255, 138, 76, .26);
+  --paper-code: #120a0e;
+}
+:root[data-reading="night"] .paper { box-shadow: 0 -1px 0 rgba(239, 226, 214, .08); }
+.paper, .paper * { transition: background-color .45s ease, color .45s ease, border-color .45s ease; }
+@media (prefers-reduced-motion: reduce) { .paper, .paper * { transition: none; } }
+
+/* the circle of night/day spreads from the bead */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: dusk .9s cubic-bezier(.6, .05, .25, 1) both; }
+@keyframes dusk { from { clip-path: circle(0 at var(--vx, 90%) var(--vy, 10%)); } to { clip-path: circle(150vmax at var(--vx, 90%) var(--vy, 10%)); } }
