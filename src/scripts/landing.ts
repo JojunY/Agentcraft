@@ -39,9 +39,13 @@ function initStory() {
     current = n;
     steps.forEach((s, i) => s.classList.toggle('is-active', i === n));
     const shown = steps.slice(0, n + 1);
-    log.innerHTML = shown.map((s) => {
-      const d = s.dataset;
-      return `<li class="who-${d.who}"><span class="t">${esc(d.label!)}</span><span>${esc(d.text!)}</span></li>`;
+    // every step keeps its row from the start, so the window never changes height;
+    // steps not reached yet are faint placeholders with their number
+    log.innerHTML = steps.map((st, i) => {
+      const d = st.dataset;
+      if (i <= n) return `<li class="who-${d.who}${i === n ? ' is-now' : ''}"><span class="t">${esc(d.label!)}</span><span>${esc(d.text!)}</span></li>`;
+      // the real text, invisible, keeps the row exactly as tall as it will be; its line boxes become the placeholder bars
+      return `<li class="todo"><span class="t">${String(i + 1).padStart(2, '0')}</span><span><span class="ghost">${esc(d.text!)}</span></span></li>`;
     }).join('');
     const segs: [string, number][] = [['k-prefix', PREFIX]];
     let total = PREFIX;
@@ -78,6 +82,8 @@ function initGlowSheet() {
   const sheet = $('#sheet');
   const story = $('#xunhuan');
   const now = $('#term-now');
+  const nowRow = $('#term-nowrow');
+  const count = $('#now-count');
   if (!glow || !sheet || !story) return;
   const COL: Record<string, string> = { you: '#fbefe3', model: '#c7a8ff', tool: '#ff8a4c', fail: '#ff6159', pass: '#a8e6bd', verify: '#a8e6bd' };
   const PAIR: Record<string, string> = { model: '#ff8a4c', tool: '#c7a8ff' };
@@ -96,7 +102,7 @@ function initGlowSheet() {
     const first = steps[0].getBoundingClientRect();
     const lastStep = steps[steps.length - 1].getBoundingClientRect();
     const next = first.top < vh * 0.5 && lastStep.top > vh * 0.22;
-    if (next !== active) { active = next; show(); }
+    if (next !== active) { active = next; show(); if (active) tease(); }
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(measure); } };
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -119,9 +125,25 @@ function initGlowSheet() {
       glow.classList.add('flash');
     }
     now.textContent = d.n < 0 ? '往下滑，任务就开始' : `${d.label}：${d.text}`;
+    count.textContent = `${Math.max(0, d.n + 1)}/${steps.length}`;
     now.dataset.who = d.who;
     show();
   });
+
+  // The first time the drawer slides up on a phone, it lifts once to show that a
+  // second layer sits underneath, then settles back. Once per visit.
+  let teased = false;
+  try { teased = sessionStorage.getItem('ac-teased') === '1'; } catch { /* storage may be blocked */ }
+  function tease() {
+    if (teased || !window.matchMedia('(max-width: 959px)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    teased = true;
+    try { sessionStorage.setItem('ac-teased', '1'); } catch { /* ignore */ }
+    setTimeout(() => {
+      if (sheet.classList.contains('open') || !active) return;
+      sheet.classList.add('teasing');
+      setTimeout(() => sheet.classList.remove('teasing'), 900);
+    }, 650);
+  }
 
   // ---- phone: a drawer with two states, peek and open; one tap switches ----
   const mq = window.matchMedia('(max-width: 959px)');
@@ -163,7 +185,7 @@ function initGlowSheet() {
     const pos = (open ? 0 : peek) + dy;
     set(v < -0.5 ? true : v > 0.5 ? false : pos < peek / 2);
   };
-  [grab, bar, now].forEach((el) => {
+  [grab, bar, nowRow].forEach((el) => {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);

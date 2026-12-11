@@ -62,7 +62,7 @@
 .term-log .who-fail, .term-log .who-fail .t { color: var(--red); }
 .term-log .who-pass, .term-log .who-verify, .term-log .who-verify .t { color: var(--mint); }
 @keyframes logIn { from { opacity: 0; transform: translateY(8px); } }
-.term-ctx { border-top: 1px solid var(--rule); padding-top: .7rem; }
+.term-ctx { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: .7rem 0; margin-top: .6rem; }
 .term-ctx-head { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: .45rem; }
 .term-ctx-head span:last-child { color: var(--cream); font-family: var(--mono); font-weight: 600; }
 .term-legend { margin: .5rem 0 0; font-size: .72rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .2rem .7rem; align-items: center; }
@@ -307,37 +307,59 @@
 .edge-glow.flash i.b { animation: gspin 4s linear infinite, gflashb .9s ease-out; }
 @keyframes gflashb { 0% { opacity: .8; } 30% { opacity: .3; } 60% { opacity: .8; } }
 
-/* one-line "what is happening now" under the window's title bar */
-.term-now { margin: .7rem 0 0; font-size: .85rem; line-height: 1.5; color: var(--cream); min-height: 1.5em; transition: color .3s; }
+/* one-line "what is happening now" under the window's title bar, with a step counter */
+.term-nowrow { display: flex; align-items: center; gap: .6rem; margin: .7rem 0 .2rem; }
+.term-nowrow .term-now { flex: 1; min-width: 0; margin: 0; }
+.now-more { display: none; align-items: center; gap: .25rem; flex: none; font: 600 .72rem var(--mono); color: var(--cream-2); padding: .15rem .45rem .15rem .55rem; border-radius: 999px; border: 1px solid var(--rule); }
+.now-more svg { width: 12px; height: 12px; transition: transform .35s; }
+.term-log li.todo { color: transparent; }
+.term-log li.todo .t { color: #4d3843; font-family: var(--mono); font-weight: 600; }
+.term-log li .ghost { color: transparent; background: rgba(251, 239, 227, .07); border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.term-log li.is-now { animation: logIn .35s ease-out both; }
+.term-log li { animation: none; }
+
+.term-now { font-size: .85rem; line-height: 1.5; color: var(--cream); min-height: 1.5em; transition: color .3s; }
 .term-now[data-who="tool"] { font-family: var(--mono); color: var(--apricot-2); }
 .term-now[data-who="fail"] { font-family: var(--mono); color: var(--red); }
 .term-now[data-who="pass"], .term-now[data-who="verify"] { color: var(--mint); }
 .term-now[data-who="model"] { color: var(--lilac); }
 .sheet-grab { display: none; }
 
-/* ---------- phone: the window is a drawer that grows out of the light ----------
-   Two states. Peek shows the title bar and the "now" line; open shows everything,
-   sized to its content so there is no empty gap. */
+/* ---------- phone: the window is a two-layer drawer ----------
+   Layer one (peek): title bar and the "now" line. Layer two (open): context grid
+   and all ten steps, reserved from the start so the drawer never changes height.
+   How people find out there is a second layer:
+   - the edge of a second card shows above the drawer, like a stack in Wallet;
+   - the "3/10" counter with a chevron sits beside the now line;
+   - the first time it appears, the drawer lifts once to show the layer below. */
 @media (max-width: 959px) {
   .story { padding-bottom: 8rem; }
   .story-sticky {
-    --peek: 116px;
+    --peek: 106px;
     position: fixed; left: 8px; right: 8px; bottom: 0; top: auto; z-index: 30;
-    max-height: 86vh; transform: translateY(var(--sy, calc(100% - var(--peek))));
+    transform: translateY(var(--sy, calc(100% - var(--peek))));
     transition: transform .5s cubic-bezier(.3, 1.15, .4, 1);
   }
   .story-sticky.open { transform: translateY(var(--sy, 0px)); }
+  .story-sticky.teasing { transform: translateY(calc(100% - var(--peek) - 150px)); transition-duration: .55s; }
   .story-sticky.dragging { transition: none; }
-  .story-sticky.away { transform: translateY(110%); }
+  .story-sticky.away { transform: translateY(115%); }
+  .story-sticky::before {
+    content: ""; position: absolute; left: 16px; right: 16px; top: -9px; height: 24px; z-index: -1;
+    border-radius: 16px 16px 0 0; background: #34202b; border: 1px solid rgba(251, 239, 227, .28); border-bottom: 0;
+    box-shadow: 0 -4px 14px -6px var(--g1); transition: opacity .35s, transform .35s;
+  }
+  .story-sticky.open::before, .story-sticky.away::before { opacity: 0; transform: translateY(10px); }
   .story-sticky .term {
-    max-height: 86vh; display: flex; flex-direction: column; border-radius: 22px 22px 0 0; padding-top: 1.4rem;
+    max-height: 88vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding-top: 1.4rem;
     box-shadow: 0 -10px 34px -12px var(--g1), 0 -1px 0 0 var(--g1); transition: box-shadow .6s;
   }
-  .story-sticky .term-log { height: auto; flex: 0 1 auto; min-height: 0; overflow-y: auto; justify-content: flex-start; -webkit-mask-image: none; mask-image: none; }
-  .story-sticky .term-log:empty { display: none; }
-  .story-sticky .term-ctx { flex: none; }
+  .story-sticky .term-log { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .now-more { display: inline-flex; }
+  .story-sticky .term-now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .story-sticky.open .now-more svg { transform: rotate(180deg); }
   .sheet-grab { display: block; position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%); width: 90px; height: 26px; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; }
   .sheet-grab i { display: block; width: 42px; height: 5px; margin: 9px auto 0; border-radius: 9px; background: rgba(251, 239, 227, .3); transition: transform .3s; }
   .story-sticky.open .sheet-grab i { transform: scaleX(.7); }
-  .story-sticky .term-bar, .story-sticky .term-now { touch-action: none; cursor: pointer; }
+  .story-sticky .term-bar, .story-sticky .term-nowrow { touch-action: none; cursor: pointer; }
 }

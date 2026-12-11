@@ -104,13 +104,16 @@ const stairs = [
               <span class="term-title">agent：修登录页 bug</span>
               <span class="term-phase" id="term-phase">待命</span>
             </div>
-            <p class="term-now" id="term-now" aria-live="polite">往下滑，任务就开始</p>
-            <ol class="term-log" id="term-log" aria-live="polite"></ol>
+            <div class="term-nowrow" id="term-nowrow">
+              <p class="term-now" id="term-now" aria-live="polite">往下滑，任务就开始</p>
+              <span class="now-more" aria-hidden="true"><b id="now-count">0/10</b><svg viewBox="0 0 12 12"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
             <div class="term-ctx">
               <div class="term-ctx-head"><span>上下文</span><span id="term-k">14K / 200K</span></div>
               <div class="waffle waffle-sm" id="term-waffle" aria-hidden="true"></div>
               <p class="term-legend"><i class="sw sw-prefix"></i>固定部分 <i class="sw sw-you"></i>你 <i class="sw sw-model"></i>模型 <i class="sw sw-tool"></i>工具输出 <i class="sw k-fail"></i>失败输出</p>
             </div>
+            <ol class="term-log" id="term-log"></ol>
           </div>
         </div>
         <ol class="story-steps">
