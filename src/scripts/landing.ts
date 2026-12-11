@@ -32,7 +32,7 @@ function initStory() {
   const kOut = $('#term-k');
   const fill = makeWaffle($('#term-waffle'), 200);
   const PREFIX = 14;
-  let current = -1;
+  let current = -2;
 
   function show(n: number) {
     if (n === current) return;
@@ -132,6 +132,11 @@ function initGlowSheet() {
     glow.style.setProperty('--gc', cur);
     glow.style.setProperty('--gn', nxt);
     glow.style.setProperty('--gp', `${(-20 + 140 * t).toFixed(1)}%`);
+    // desktop: the same progress as an angle round the panel, which the light spreads from
+    glow.style.setProperty('--ga', `${(-12 + 216 * t).toFixed(1)}deg`);
+    const r = sheet.getBoundingClientRect();
+    glow.style.setProperty('--ox', `${Math.round(r.left + r.width / 2)}px`);
+    glow.style.setProperty('--oy', `${Math.round(r.top + r.height / 2)}px`);
     // the drawer sits at the bottom, where the new colour arrives first
     sheet.style.setProperty('--gd', mix(cur, nxt, ease(t / 0.35)));
   };
