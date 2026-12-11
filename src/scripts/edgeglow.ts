@@ -1,60 +1,47 @@
-// Edge light in the manner of Apple Intelligence: a soft band of colour that
-// enters from the bottom edge, runs up both sides and breathes, never a ring
-// chasing itself. The band carries the site's silk flowing inside it, and its
-// hue leans toward whoever is acting. Failure and success send a ripple inward.
+// Screen-edge light modelled on Apple Intelligence.
+// Recipe (from the widely used SwiftUI recreations): seven fixed colours
+// (#BC82F3 #F5B9EA #8D9FFF #AA6EEE #FF6778 #FFBA71 #C686FF) laid on an angular
+// gradient whose stops are re-randomised every 0.25–0.4 s and eased over 0.5–0.8 s,
+// drawn as a sharp stroke plus a blurred stroke, with a soft bloom behind.
+// Colours are not rotated: they shuffle, which is what keeps it from reading as
+// marquee lights. Each layer has its own clock, so they never move in step.
+// Agent states ride on top: context widens the light a little, a failed test
+// pulls the palette toward red, a pass gives one bright pulse.
 
 type RGB = [number, number, number];
-const ROLE: Record<string, [RGB, RGB]> = {
-  you: [[1, 0.94, 0.88], [1, 0.6, 0.4]],
-  model: [[0.78, 0.66, 1], [0.45, 0.4, 1]],
-  tool: [[1, 0.55, 0.3], [1, 0.35, 0.45]],
-  fail: [[1, 0.33, 0.3], [0.8, 0.1, 0.2]],
-  pass: [[0.66, 0.92, 0.74], [0.4, 0.85, 0.9]],
-  verify: [[0.66, 0.92, 0.74], [0.4, 0.85, 0.9]],
-  '': [[0.74, 0.51, 0.95], [1, 0.73, 0.44]],
-};
+const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const PALETTE = ['#BC82F3', '#F5B9EA', '#8D9FFF', '#AA6EEE', '#FF6778', '#FFBA71', '#C686FF'].map(hex);
+const RED = ['#FF6778', '#FF3B30', '#FF6778', '#FF9F7A', '#FF3B6B', '#FF8A4C', '#FF5A5F'].map(hex);
+
+interface Stop { p: number; c: RGB }
+interface Layer { from: Stop[]; to: Stop[]; t: number; every: number; dur: number; next: number }
+
+const randomStops = (): Stop[] =>
+  PALETTE.map((c) => ({ p: Math.random(), c })).sort((a, b) => a.p - b.p);
 
 const FS = `precision mediump float;
-uniform vec2 r;uniform float t;uniform float k;
-uniform vec3 c1;uniform vec3 c2;uniform float th;uniform float alpha;uniform float intro;
-uniform float wave;uniform vec3 wcol;
-float hash(float n){return fract(sin(n)*43758.5453);}
-float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
-vec3 spectrum(float u){
-  vec3 a=vec3(.74,.51,.95),b=vec3(.96,.73,.92),c=vec3(.55,.62,1.),d=vec3(1.,.40,.47),e=vec3(1.,.73,.44);
-  u=fract(u)*5.;
-  if(u<1.)return mix(a,b,u);if(u<2.)return mix(b,c,u-1.);if(u<3.)return mix(c,d,u-2.);if(u<4.)return mix(d,e,u-3.);return mix(e,a,u-4.);
-}
+uniform vec2 r;uniform float k;uniform float R;uniform float wmul;uniform float alpha;uniform sampler2D grad;
+float stroke(float d,float w,float b){return b<.5?1.-smoothstep(w-.8,w+.8,d):1.-smoothstep(w-b,w+b,d);}
 void main(){
-  vec2 p=gl_FragCoord.xy/k;vec2 S=r/k;vec2 c=S*.5;float R=22.;
+  vec2 p=gl_FragCoord.xy/k;vec2 c=r/k*.5;
   vec2 q=abs(p-c)-(c-R);
-  float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-R;
-  float d=max(0.,-sd);
-  float a=atan(p.y-c.y,p.x-c.x);
-  float u=a/6.2831853+.5;
-  float fromBottom=abs(mod(a+4.712389,6.2831853)-3.1415926)/3.1415926;
-  float reveal=smoothstep(fromBottom-.18,fromBottom+.02,intro*1.2);
-  float w=th*(.5+.65*noise(u*9.+t*.35)+.3*sin(u*18.85-t*.9));
-  w=max(w,3.);
-  float glow=exp(-d/w);
-  float core=exp(-d/(w*.14))*.6;
-  vec2 f=vec2(u*14.,d/w*1.2);
-  for(int i=1;i<4;i++){float fi=float(i);f.x+=.4/fi*sin(fi*1.7*f.y+t*.6+fi);f.y+=.35/fi*cos(fi*1.3*f.x-t*.5);}
-  float v=.5+.5*sin(f.x+f.y);
-  vec3 role=mix(c1,c2,v);
-  vec3 col=mix(spectrum(u+t*.03+v*.15),role,.6);
-  col+=core*.35;
-  float A=(glow*.85+core)*reveal;
-  if(wave>=0.){
-    float D=wave*150.;
-    float fade=(1.-wave)*(1.-wave);
-    float rip=exp(-abs(d-D)/(34.+wave*40.))*fade*.75;
-    col=mix(col,wcol,clamp(rip*1.4+.7*fade*glow,0.,1.));
-    A=max(A,rip*.7);
-  }
-  A*=alpha;
-  if(A<.004)discard;
-  gl_FragColor=vec4(col,A);
+  float d=max(0.,-(length(max(q,0.))+min(max(q.x,q.y),0.)-R));
+  if(d>70.*wmul)discard;
+  float u=atan(p.y-c.y,p.x-c.x)/6.2831853+.5;
+  vec3 c0=texture2D(grad,vec2(u,.125)).rgb;
+  vec3 c1=texture2D(grad,vec2(u,.375)).rgb;
+  vec3 c2=texture2D(grad,vec2(u,.625)).rgb;
+  float a3=stroke(d,4.*wmul,38.*wmul)*.30;
+  float a2=stroke(d,15.*wmul,15.*wmul)*.55;
+  float a1=stroke(d,7.*wmul,4.*wmul)*.85;
+  float a0=stroke(d,5.*wmul,0.);
+  vec3 col=vec3(0.);float A=0.;
+  col=c2*a3+col*(1.-a3);A=a3+A*(1.-a3);
+  col=c2*a2+col*(1.-a2);A=a2+A*(1.-a2);
+  col=c1*a1+col*(1.-a1);A=a1+A*(1.-a1);
+  col=c0*a0+col*(1.-a0);A=a0+A*(1.-a0);
+  if(A*alpha<.004)discard;
+  gl_FragColor=vec4(col/max(A,.0001),A*alpha);
 }`;
 
 export interface EdgeGlow {
@@ -81,61 +68,117 @@ export function createEdgeGlow(canvas: HTMLCanvasElement): EdgeGlow | null {
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  // a 256 x 4 strip holds one gradient row per layer, rebuilt each frame from the stops
+  const W = 256, ROWS = 4;
+  const pix = new Uint8Array(W * ROWS * 4);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const U = (n: string) => gl.getUniformLocation(pr, n);
-  const u = { r: U('r'), t: U('t'), k: U('k'), c1: U('c1'), c2: U('c2'), th: U('th'), alpha: U('alpha'), intro: U('intro'), wave: U('wave'), wcol: U('wcol') };
+  const u = { r: U('r'), k: U('k'), R: U('R'), wmul: U('wmul'), alpha: U('alpha'), grad: U('grad') };
+  gl.uniform1i(u.grad, 0);
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let k = 1;
+  let k = 1, R = 16, scale = 1;
   const size = () => {
-    k = 0.5 * Math.min(window.devicePixelRatio || 1, 2);
+    k = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(window.innerWidth * k);
     canvas.height = Math.round(window.innerHeight * k);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    const phone = window.innerWidth < 700;
+    R = phone ? 44 : 14; // follow a phone's rounded screen corners
+    scale = phone ? 1 : Math.min(1.5, window.innerWidth / 900);
   };
   size();
   window.addEventListener('resize', size);
 
-  const c1: RGB = [...ROLE[''][0]] as RGB, c2: RGB = [...ROLE[''][1]] as RGB;
-  let t1: RGB = ROLE[''][0], t2: RGB = ROLE[''][1];
-  let th = 16, thT = 16, alpha = 0, alphaT = 0, intro = 0;
-  let wave = -1, wcol: RGB = [1, 0.3, 0.3];
-  let raf = 0, last = performance.now(), clock = 0;
+  // sharp stroke, blurred stroke, bloom: each shuffles on its own clock
+  const layers: Layer[] = [
+    { every: 0.25, dur: 0.5 }, { every: 0.3, dur: 0.6 }, { every: 0.4, dur: 0.8 },
+  ].map((l) => ({ ...l, from: randomStops(), to: randomStops(), t: 0, next: 0 }));
+
+  const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+  const current = (L: Layer): Stop[] => {
+    const e = ease(Math.min(1, L.t / L.dur));
+    return L.from.map((s, i) => ({
+      p: s.p + (L.to[i].p - s.p) * e,
+      c: [0, 1, 2].map((j) => s.c[j] + (L.to[i].c[j] - s.c[j]) * e) as RGB,
+    }));
+  };
+  // colour at x along a sorted stop list, wrapping the last stop round to the first
+  const sample = (st: Stop[], x: number, out: number[]) => {
+    const n = st.length;
+    let i = 0;
+    while (i < n && st[i].p <= x) i++;
+    const a = st[(i - 1 + n) % n], b = st[i % n];
+    const pa = i === 0 ? a.p - 1 : a.p;
+    const pb = i === n ? b.p + 1 : b.p;
+    const f = pb - pa > 1e-4 ? (x - pa) / (pb - pa) : 0;
+    for (let j = 0; j < 3; j++) out[j] = a.c[j] + (b.c[j] - a.c[j]) * f;
+  };
+
+  let alpha = 0, alphaT = 0, widthT = 1, width = 1, pulse = 0, red = 0, redT = 0;
+  let raf = 0, last = performance.now();
+  const tmp = [0, 0, 0];
 
   const frame = (now: number) => {
     raf = 0;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    clock += reduce ? 0 : dt;
-    const e = reduce ? 1 : 1 - Math.pow(0.02, dt);
-    for (let i = 0; i < 3; i++) { c1[i] += (t1[i] - c1[i]) * e; c2[i] += (t2[i] - c2[i]) * e; }
-    th += (thT - th) * e;
-    alpha += (alphaT - alpha) * (reduce ? 1 : 1 - Math.pow(0.05, dt));
-    if (alphaT > 0) intro = reduce ? 1 : Math.min(1, intro + dt / 1.1);
-    if (wave >= 0) { wave += dt / 1.1; if (wave >= 1) wave = -1; }
+    // quick in (~0.15 s), quicker out (~0.1 s)
+    alpha += (alphaT - alpha) * (reduce ? 1 : 1 - Math.pow(alphaT > alpha ? 1e-9 : 1e-13, dt));
+    width += (widthT - width) * (1 - Math.pow(0.02, dt));
+    pulse = Math.max(0, pulse - dt * 1.6);
+    redT = Math.max(0, redT - dt * 0.7);
+    red += (Math.min(1, redT) - red) * (1 - Math.pow(0.001, dt));
+    if (!reduce) {
+      for (const L of layers) {
+        L.t += dt; L.next -= dt;
+        if (L.next <= 0) { L.from = current(L); L.to = randomStops(); L.t = 0; L.next = L.every; }
+      }
+    }
+    for (let row = 0; row < ROWS; row++) {
+      const st = current(layers[Math.min(row, layers.length - 1)]);
+      for (let x = 0; x < W; x++) {
+        sample(st, x / W, tmp);
+        const o = (row * W + x) * 4;
+        const rc = RED[Math.floor((x / W) * RED.length)];
+        for (let j = 0; j < 3; j++) pix[o + j] = tmp[j] + (rc[j] - tmp[j]) * red * 0.85;
+        pix[o + 3] = 255;
+      }
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, pix);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.r, canvas.width, canvas.height);
-    gl.uniform1f(u.t, clock);
     gl.uniform1f(u.k, k);
-    gl.uniform3fv(u.c1, c1);
-    gl.uniform3fv(u.c2, c2);
-    gl.uniform1f(u.th, th);
-    gl.uniform1f(u.alpha, alpha);
-    gl.uniform1f(u.intro, intro);
-    gl.uniform1f(u.wave, reduce ? -1 : wave);
-    gl.uniform3fv(u.wcol, wcol);
+    gl.uniform1f(u.R, R);
+    gl.uniform1f(u.wmul, scale * width * (1 + pulse * 0.9));
+    gl.uniform1f(u.alpha, Math.min(1, alpha));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const busy = alphaT > 0 || alpha > 0.004;
     if (busy && !document.hidden) raf = requestAnimationFrame(frame);
-    else if (!busy) { intro = 0; gl.clear(gl.COLOR_BUFFER_BIT); }
+    else if (!busy) { alpha = 0; gl.clear(gl.COLOR_BUFFER_BIT); }
   };
   const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', kick);
 
   return {
-    show(on) { if (on === alphaT > 0) return; alphaT = on ? 1 : 0; kick(); },
-    role(who) { const p = ROLE[who] || ROLE['']; t1 = p[0]; t2 = p[1]; kick(); },
-    context(total) { thT = 16 + (total / 200) * 80; kick(); },
-    flash(kind) { wave = 0; wcol = kind === 'fail' ? [1, 0.3, 0.28] : [0.66, 0.95, 0.76]; kick(); },
+    show(on) {
+      if (on === alphaT > 0) return;
+      alphaT = on ? 1 : 0;
+      if (on && alpha < 0.05) pulse = 0.8; // arrives with a small bloom, like Siri waking
+      kick();
+    },
+    role(who) { if (who !== 'fail') redT = Math.min(redT, 0.6); kick(); },
+    context(total) { widthT = 1 + (total / 200) * 0.9; kick(); },
+    flash(kind) {
+      if (kind === 'fail') redT = 1.8;
+      pulse = kind === 'pass' ? 1 : 0.6;
+      kick();
+    },
   };
 }

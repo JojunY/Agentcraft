@@ -83,17 +83,30 @@ function initGlowSheet() {
   const glow = createEdgeGlow(canvas);
   if (!glow) canvas.classList.add('css-glow');
   const COL: Record<string, string> = { you: '#fbefe3', model: '#c7a8ff', tool: '#ff8a4c', fail: '#ff6159', pass: '#a8e6bd', verify: '#a8e6bd' };
-  let inView = false, step = -1;
+  // Active from the moment step 1 is more than half on screen until step 10 has
+  // been scrolled a little way past. Checked on every scroll frame, not with a
+  // section-wide observer, so it reacts as soon as the steps themselves move.
+  const steps = $$('.story-step');
+  let active = false, step = -1, ticking = false;
   const show = () => {
-    const on = inView && step >= 0 && step <= 8;
+    const on = active && step >= 0;
     glow?.show(on);
     canvas.classList.toggle('on', on);
+    sheet.classList.toggle('away', !active);
   };
-  new IntersectionObserver((es) => {
-    inView = es[0].isIntersecting;
-    show();
-    sheet.classList.toggle('away', !inView);
-  }, { rootMargin: '-20% 0px -30% 0px' }).observe(story);
+  const measure = () => {
+    ticking = false;
+    const vh = window.innerHeight;
+    const first = steps[0].getBoundingClientRect();
+    const lastStep = steps[steps.length - 1].getBoundingClientRect();
+    const next = first.top < vh * 0.5 && lastStep.top > vh * 0.22;
+    if (next !== active) { active = next; show(); }
+  };
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(measure); } };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  measure();
+  show();
 
   document.addEventListener('loop:step', (e) => {
     const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
