@@ -1,6 +1,6 @@
 /* Chapter pages: silk cover, paper inside */
 .ch-head { position: relative; min-height: 62vh; display: flex; align-items: flex-end; padding: 7rem 0 3rem; }
-.ch-head-inner { width: min(100% - 2.5rem, 52rem); margin-inline: auto; }
+.ch-head-inner { width: min(100% - var(--side), 52rem); margin-inline: auto; }
 .crumb { font-size: var(--s-1); color: var(--cream-2); margin: 0 0 1.2rem; display: flex; gap: .5rem; flex-wrap: wrap; }
 .crumb a { color: var(--cream-2); }
 .ch-num-clip { display: block; overflow: hidden; padding: .15em .1em 0 0; margin: -.15em 0 .6rem; }
@@ -19,7 +19,7 @@
 .ch-toc details[open] summary::after { content: "−"; }
 .ch-toc ol { list-style: none; margin: .5rem 0 .2rem; padding: 0; font-size: var(--s-1); display: grid; gap: .3rem; }
 .ch-toc a { color: var(--ink); text-decoration: none; }
-.ch-toc a:hover { color: var(--paper-link); text-decoration: underline; }
+@media (hover: hover) { .ch-toc a:hover { color: var(--paper-link); text-decoration: underline; } }
 
 .prose { line-height: 1.95; font-size: 1.0625rem; }
 .prose > :first-child { margin-top: 0; }
@@ -30,6 +30,27 @@
 .prose li { margin-bottom: .45rem; }
 .prose li > ul, .prose li > ol { margin: .4rem 0 0; }
 .prose li::marker { color: var(--paper-accent); }
+/* long URLs used as link text wrap instead of running off the page */
+.prose a { overflow-wrap: anywhere; }
+/* checklists: real checkboxes you can tick (kept per chapter on this device) */
+.prose ul.contains-task-list { padding-left: 0; }
+.prose li.task-list-item { list-style: none; margin-bottom: .6rem; }
+.task-list-item label { display: flex; gap: .7rem; align-items: flex-start; cursor: pointer; }
+.task-list-item input {
+  -webkit-appearance: none; appearance: none; flex: none; width: 1.2rem; height: 1.2rem; margin: .3em 0 0; cursor: pointer;
+  border: 1.5px solid var(--paper-accent); border-radius: 6px; background: transparent; display: grid; place-content: center;
+  transition: background-color .2s;
+}
+.task-list-item input::before {
+  content: ""; width: .7rem; height: .7rem; background: var(--paper);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0); transition: transform .15s ease-out;
+}
+.task-list-item input:checked { background: var(--paper-accent); }
+.task-list-item input:checked::before { transform: scale(1); }
+.task-list-item input:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
+.task-list-item.done label { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--paper-accent); text-decoration-thickness: 1px; }
+.check-reset { font: inherit; font-size: var(--s-1); color: var(--paper-link); background: none; border: 1px solid currentColor; border-radius: 999px; padding: .45rem .9rem; margin: 0 0 1rem; cursor: pointer; }
 .prose strong { font-weight: 700; background: linear-gradient(transparent 60%, var(--paper-mark) 60%); }
 .prose blockquote { margin: 1.5rem 0; padding: .9rem 1.2rem; border-radius: 14px; background: var(--paper-2); color: var(--ink); }
 .prose blockquote p:last-child { margin: 0; }
@@ -46,8 +67,8 @@
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4rem; }
 .pager a { display: grid; gap: .3rem; text-decoration: none; color: var(--ink); font-family: var(--display); font-weight: 900; font-size: var(--s1); line-height: 1.4; background: var(--paper-2); border-radius: 16px; padding: 1rem 1.1rem; transition: background-color .2s, color .2s; }
 .pager a span { font-family: var(--italic); font-style: italic; font-weight: 400; font-size: 1.1rem; color: var(--ink-2); }
-.pager a:hover { background: var(--ink); color: var(--paper); }
-.pager a:hover span { color: var(--apricot-2); }
+@media (hover: hover) { .pager a:hover { background: var(--ink); color: var(--paper); } }
+@media (hover: hover) { .pager a:hover span { color: var(--apricot-2); } }
 .pager-next { text-align: right; }
 
 /* ---------- day / night reading ---------- */

@@ -3,6 +3,8 @@
 // behind it inside the shader, so text never sits on a bright fold.
 // Performance: renders at reduced resolution, only while a [data-silk-window]
 // section is on screen, and pauses when the tab is hidden.
+// iOS can drop the GL context when the app is backgrounded or memory is short;
+// we ask for it back and rebuild the program, instead of leaving a blank canvas.
 
 const canvas = document.getElementById('silk') as HTMLCanvasElement | null;
 const gl = canvas?.getContext('webgl', { antialias: false, premultipliedAlpha: false });
@@ -41,18 +43,23 @@ void main(){
     gl.compileShader(s);
     return s;
   };
-  const pr = gl.createProgram()!;
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(pr);
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = (n: string) => gl.getUniformLocation(pr, n);
-  const ur = U('r'), ut = U('t'), um = U('m'), ub = U('box'), ud = U('dim');
+  let ur: WebGLUniformLocation | null = null, ut = ur, um = ur, ub = ur, ud = ur;
+  const setup = () => {
+    const pr = gl.createProgram()!;
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = (n: string) => gl.getUniformLocation(pr, n);
+    ur = U('r'); ut = U('t'); um = U('m'); ub = U('box'); ud = U('dim');
+  };
+  setup();
+  let lost = false;
 
   const SCALE = window.innerWidth < 700 ? 0.5 : 0.75;
   let k = 1;
@@ -88,6 +95,7 @@ void main(){
   let raf = 0;
   const draw = (now: number) => {
     raf = 0;
+    if (lost) return;
     mx += (tx - mx) * 0.04;
     my += (ty - my) * 0.04;
     gl.uniform2f(ur, canvas.width, canvas.height);
@@ -108,7 +116,19 @@ void main(){
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!reduce && visible && !document.hidden) raf = requestAnimationFrame(draw);
   };
-  function kick() { if (!raf) raf = requestAnimationFrame(draw); }
+  function kick() { if (!raf && !lost) raf = requestAnimationFrame(draw); }
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    setup();
+    size();
+    kick();
+  });
   document.addEventListener('visibilitychange', kick);
   window.addEventListener('scroll', () => { if (reduce) kick(); }, { passive: true });
   kick();

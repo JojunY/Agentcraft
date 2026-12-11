@@ -9,7 +9,7 @@ const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从�
 <html lang="zh-CN" data-order={order}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#160a0f" />
@@ -22,11 +22,26 @@ const pageTitle = title ? `${title} | agentcraft` : 'agentcraft：AI agent 从�
         document.documentElement.dataset.reading = r || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
       } catch (e) { document.documentElement.dataset.reading = 'day'; }
       // page turns: remember where we came from, then pick the direction on arrival
-      addEventListener('pageswap', function () {
+      // a page turn can be cut short (a quick second click, a hash jump, the
+      // browser declining it); its promises then reject, which is expected, so
+      // they are caught here instead of surfacing as errors
+      function quiet(vt) {
+        if (!vt) return;
+        ['ready', 'finished', 'updateCallbackDone'].forEach(function (k) { if (vt[k]) vt[k].catch(function () {}); });
+      }
+      // the browser can also skip a page turn before the page sees it; only that
+      // case is silenced here, every other error still surfaces
+      addEventListener('unhandledrejection', function (e) {
+        var m = (e.reason && e.reason.message) || '';
+        if (/Transition was (aborted|skipped)/.test(m)) e.preventDefault();
+      });
+      addEventListener('pageswap', function (e) {
+        quiet(e.viewTransition);
         try { sessionStorage.setItem('ac-from', document.documentElement.dataset.order || '0'); } catch (e) {}
       });
       addEventListener('pagereveal', function (e) {
         if (!e.viewTransition) return;
+        quiet(e.viewTransition);
         var from = 0;
         try { from = +(sessionStorage.getItem('ac-from') || 0); } catch (err) {}
         var me = +(document.documentElement.dataset.order || 0);

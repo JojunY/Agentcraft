@@ -4,11 +4,27 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Single-choice buttons (role=radio): click or tap to pick; arrow keys move the choice. */
 function radioGroup(btns: HTMLElement[], onPick: (b: HTMLElement) => void) {
-  btns.forEach((b) => b.addEventListener('click', () => {
-    btns.forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  const pick = (b: HTMLElement, focus: boolean) => {
+    btns.forEach((x) => {
+      x.setAttribute('aria-checked', String(x === b));
+      x.tabIndex = x === b ? 0 : -1;
+    });
+    if (focus) b.focus();
     onPick(b);
-  }));
+  };
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => pick(b, false));
+    b.addEventListener('keydown', (e) => {
+      const d = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      pick(btns[(i + d + btns.length) % btns.length], true);
+    });
+  });
+  const cur = btns.find((b) => b.getAttribute('aria-checked') === 'true') ?? btns[0];
+  btns.forEach((x) => { x.tabIndex = x === cur ? 0 : -1; });
 }
 
 /** Fill a waffle grid: segments of [className, cells]. */
@@ -109,10 +125,13 @@ function initGlowSheet() {
   // section-wide observer, so it reacts as soon as the steps themselves move.
   let active = false, step = -1, ticking = false;
   let arriveT = 0;
+  const phone = window.matchMedia('(max-width: 959px)');
   const show = () => {
     glow.classList.toggle('on', active && step >= 0);
     const wasAway = sheet.classList.contains('away');
     sheet.classList.toggle('away', !active);
+    // off screen on a phone: keep its buttons out of the tab order and away from VoiceOver
+    sheet.inert = !active && phone.matches;
     // coming back in uses its own, softer motion than opening and closing
     if (wasAway && active) {
       sheet.classList.add('arrive');
@@ -197,14 +216,20 @@ function initGlowSheet() {
     grab.setAttribute('aria-expanded', String(o));
     grab.setAttribute('aria-label', o ? '收起 agent 窗口' : '展开 agent 窗口，看完整日志');
   };
-  mq.addEventListener('change', () => set(false));
+  mq.addEventListener('change', () => { set(false); show(); });
   set(false);
 
+  // height of the home-indicator area, which the closed drawer stays above
+  const sab = document.createElement('div');
+  sab.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
+  sab.setAttribute('aria-hidden', 'true');
+  document.body.append(sab);
   let y0 = 0, t0 = 0, dragging = false, moved = false, h = 0, peek = 0;
   const down = (e: PointerEvent) => {
     if (!mq.matches) return;
     dragging = true; moved = false; y0 = e.clientY; t0 = performance.now();
-    h = sheet.offsetHeight; peek = h - parseFloat(getComputedStyle(sheet).getPropertyValue('--peek') || '96');
+    h = sheet.offsetHeight;
+    peek = h - parseFloat(getComputedStyle(sheet).getPropertyValue('--peek') || '96') - sab.offsetHeight;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {

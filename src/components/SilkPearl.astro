@@ -17,7 +17,7 @@
 <canvas class="silk-sweep" id="silk-sweep" aria-hidden="true"></canvas>
 
 <style is:global>
-  .pearl-wrap { position: fixed; right: clamp(.9rem, 3vw, 2rem); bottom: clamp(.9rem, 3vw, 2rem); z-index: 40; }
+  .pearl-wrap { position: fixed; right: calc(clamp(.9rem, 3vw, 2rem) + env(safe-area-inset-right, 0px)); bottom: calc(clamp(.9rem, 3vw, 2rem) + env(safe-area-inset-bottom, 0px)); z-index: 40; }
   .pearl {
     position: relative; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
     background: none; display: grid; place-items: center; -webkit-tap-highlight-color: transparent;
@@ -29,7 +29,7 @@
     transition: transform .4s cubic-bezier(.3, .8, .2, 1), box-shadow .6s;
   }
   :root[data-reading="night"] .pearl-orb { box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .6), 0 0 30px -2px rgba(199, 168, 255, .6); }
-  .pearl:hover .pearl-orb { transform: scale(1.08); }
+  @media (hover: hover) { .pearl:hover .pearl-orb { transform: scale(1.08); } }
   .pearl:active .pearl-orb { transform: scale(.94); }
   .pearl-ring { position: absolute; inset: 0; width: 64px; height: 64px; transform: rotate(-90deg); }
   .pearl-ring circle { fill: none; stroke-width: 1.5; }
@@ -41,7 +41,8 @@
     font-family: var(--italic); font-style: italic; font-size: 1.05rem; color: var(--ink);
     opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none;
   }
-  .pearl-wrap:hover .pearl-tip, .pearl:focus-visible + .pearl-tip { opacity: 1; transform: translate(0, -50%); }
+  @media (hover: hover) { .pearl-wrap:hover .pearl-tip { opacity: 1; transform: translate(0, -50%); } }
+  .pearl:focus-visible + .pearl-tip { opacity: 1; transform: translate(0, -50%); }
   .silk-sweep { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none; display: none; }
   :root.no-fade .paper, :root.no-fade .paper * { transition: none !important; }
 </style>
@@ -93,13 +94,17 @@
       return .5+.5*sin(p.x+p.y);
     }`;
 
-  /* ---------- the pearl: a small sphere of moving silk ---------- */
+  /* ---------- the pearl: a small sphere of moving silk ----------
+     One animation loop at a time (the old code could start a second one each
+     time the tab came back), drawn at about 30 fps, which is plenty for a
+     44px orb and halves its battery cost on a phone. If iOS drops the GL
+     context, it is rebuilt when the browser gives it back. */
   const pg = orb.getContext('webgl', { premultipliedAlpha: false, alpha: true });
   let nightAmt = isNight() ? 1 : 0;
   let target = nightAmt;
   let speed = 1;
   if (pg) {
-    const U = compile(pg, `precision mediump float;uniform vec2 r;uniform float t;uniform float night;${RAMP}
+    const ORB_FS = `precision mediump float;uniform vec2 r;uniform float t;uniform float night;${RAMP}
       void main(){
         vec2 uv=(gl_FragCoord.xy*2.-r)/r.y;float d=length(uv);
         float z=sqrt(max(0.,1.-d*d));vec3 nrm=vec3(uv,z);
@@ -113,24 +118,36 @@
         col+=pow(1.-z,3.)*mix(vec3(1.,.6,.35),vec3(.8,.7,1.),night)*.55;
         float a=1.-smoothstep(.95,1.,d);
         gl_FragColor=vec4(col,a);
-      }`);
-    const uR = U('r'), uT = U('t'), uN = U('night');
-    const D = Math.min(window.devicePixelRatio || 1, 2);
-    orb.width = orb.height = Math.round(44 * D);
-    pg.viewport(0, 0, orb.width, orb.height);
-    let tAcc = 0, last = performance.now();
-    const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      tAcc += dt * (reduce ? 0 : speed);
-      nightAmt += (target - nightAmt) * 0.08;
-      pg.uniform2f(uR, orb.width, orb.height);
-      pg.uniform1f(uT, tAcc + 3);
-      pg.uniform1f(uN, nightAmt);
-      pg.drawArrays(pg.TRIANGLE_STRIP, 0, 4);
-      if (!document.hidden) requestAnimationFrame(draw);
+      }`;
+    let uR: WebGLUniformLocation | null = null, uT = uR, uN = uR;
+    const setupOrb = () => {
+      const U = compile(pg, ORB_FS);
+      uR = U('r'); uT = U('t'); uN = U('night');
+      const D = Math.min(window.devicePixelRatio || 1, 2);
+      orb.width = orb.height = Math.round(44 * D);
+      pg.viewport(0, 0, orb.width, orb.height);
     };
-    requestAnimationFrame(draw);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(draw); } });
+    setupOrb();
+    let tAcc = 0, last = performance.now(), raf = 0, lost = false;
+    const draw = (now: number) => {
+      raf = 0;
+      if (lost || document.hidden) return;
+      if (now - last >= 30) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        tAcc += dt * (reduce ? 0 : speed);
+        nightAmt += (target - nightAmt) * 0.16;
+        pg.uniform2f(uR, orb.width, orb.height);
+        pg.uniform1f(uT, tAcc + 3);
+        pg.uniform1f(uN, nightAmt);
+        pg.drawArrays(pg.TRIANGLE_STRIP, 0, 4);
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    const start = () => { if (!raf && !lost && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(draw); } };
+    start();
+    document.addEventListener('visibilitychange', start);
+    orb.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; });
+    orb.addEventListener('webglcontextrestored', () => { lost = false; setupOrb(); start(); });
     btn.addEventListener('pointerenter', () => { speed = 3; });
     btn.addEventListener('pointerleave', () => { speed = 1; });
   }
@@ -151,11 +168,21 @@
   /* ---------- the sweep: silk rises from the pearl and crosses the page ---------- */
   let sg: WebGLRenderingContext | null = null;
   let SU: ((n: string) => WebGLUniformLocation | null) | null = null;
+  const setupSweep = (g: WebGLRenderingContext) => {
+    SU = compile(g, SWEEP_FS);
+    g.enable(g.BLEND);
+    g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+  };
   const initSweep = () => {
-    if (sg) return sg;
+    if (sg) return sg.isContextLost() ? null : sg;
     sg = sweep.getContext('webgl', { premultipliedAlpha: false, alpha: true });
     if (!sg) return null;
-    SU = compile(sg, `precision mediump float;uniform vec2 r;uniform float p;uniform float t;uniform float night;${RAMP}
+    sweep.addEventListener('webglcontextlost', (e) => { e.preventDefault(); SU = null; });
+    sweep.addEventListener('webglcontextrestored', () => { if (sg) setupSweep(sg); });
+    setupSweep(sg);
+    return sg;
+  };
+  const SWEEP_FS = `precision mediump float;uniform vec2 r;uniform float p;uniform float t;uniform float night;${RAMP}
       void main(){
         vec2 uv=gl_FragCoord.xy/r;float asp=r.x/r.y;
         vec2 q=vec2((1.-uv.x)*asp,uv.y);
@@ -169,11 +196,7 @@
         vec3 col=ramp(v,night);
         col+=(exp(-abs(s-L)*55.)+exp(-abs(s-T)*55.))*.45;
         gl_FragColor=vec4(col,inside);
-      }`);
-    sg.enable(sg.BLEND);
-    sg.blendFunc(sg.SRC_ALPHA, sg.ONE_MINUS_SRC_ALPHA);
-    return sg;
-  };
+      }`;
 
   let busy = false;
   const setReading = (night: boolean) => {

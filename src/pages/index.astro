@@ -57,10 +57,10 @@ const myths = [
 
 const stairs = [
   { n: 1, t: '聊天', q: null },
-  { n: 2, t: '固定指令', q: '每次开新对话，都要重新交代同样的背景（技术栈、写作风格、禁区）' },
+  { n: 2, t: '固定|指令', q: '每次开新对话，都要重新交代同样的背景（技术栈、写作风格、禁区）' },
   { n: 3, t: 'Skill', q: '这类任务有固定步骤、模板或检查脚本，但不是每次都用得上' },
-  { n: 4, t: 'Agent 工具', q: '需要它自己读写文件、跑命令、反复试直到通过' },
-  { n: 5, t: '自动运行', q: '需要定时运行或由事件触发，而且没人在旁边' },
+  { n: 4, t: 'Agent\u00a0|工具', q: '需要它自己读写文件、跑命令、反复试直到通过' },
+  { n: 5, t: '自动|运行', q: '需要定时运行或由事件触发，而且没人在旁边' },
 ];
 ---
 <Base current="home">
@@ -288,7 +288,7 @@ const stairs = [
             <li class="ch-sub" id="ch-sub" hidden><label><input type="checkbox" id="ch-auto" /><span>结果能自动检查对错</span></label></li>
           </ul>
           <div class="stairs" id="stairs" aria-hidden="true">
-            {stairs.map((s) => (<div class="stair" data-n={s.n} style={`--h:${s.n}`}><span class="stair-n">{s.n}</span><span class="stair-t">{s.t}</span></div>))}
+            {stairs.map((s) => (<div class="stair" data-n={s.n} style={`--h:${s.n}`}><span class="stair-n">{s.n}</span><span class="stair-t">{s.t.split('|').map((w) => <span>{w}</span>)}</span></div>))}
           </div>
           <div class="ch-out" id="ch-out" aria-live="polite"></div>
         </div>
@@ -324,8 +324,8 @@ const stairs = [
         </div>
         <div class="w-stage">
           <div class="sliders">
-            <label><span>单次成功率</span><output id="ps-p-out">90%</output><input type="range" id="ps-p" min="50" max="99" value="90" /></label>
-            <label><span>每人运行次数 k</span><output id="ps-k-out">3</output><input type="range" id="ps-k" min="1" max="10" value="3" /></label>
+            <label for="ps-p"><span>单次成功率</span><output id="ps-p-out">90%</output><input type="range" id="ps-p" min="50" max="99" value="90" /></label>
+            <label for="ps-k"><span>每人运行次数 k</span><output id="ps-k-out">3</output><input type="range" id="ps-k" min="1" max="10" value="3" /></label>
           </div>
           <div class="ps-nums">
             <p><span class="num-xl" id="ps-at">99.9%</span><span>pass@k，至少成功一次</span></p>
@@ -356,10 +356,10 @@ const stairs = [
           </div>
           <p class="co-total"><span class="num-xxl" id="co-total">$1.48</span><span id="co-compare">不用缓存约 $4.80</span></p>
           <div class="sliders">
-            <label><span>轮数</span><output id="co-turns-out">40</output><input type="range" id="co-turns" min="5" max="200" step="5" value="40" /></label>
-            <label><span>每轮平均上下文</span><output id="co-ctx-out">50K</output><input type="range" id="co-ctx" min="5" max="400" step="5" value="50" /></label>
-            <label><span>缓存命中率</span><output id="co-hit-out">90%</output><input type="range" id="co-hit" min="0" max="98" step="1" value="90" /></label>
-            <label><span>每轮输出（含思考）</span><output id="co-out-out">2000</output><input type="range" id="co-out" min="200" max="10000" step="100" value="2000" /></label>
+            <label for="co-turns"><span>轮数</span><output id="co-turns-out">40</output><input type="range" id="co-turns" min="5" max="200" step="5" value="40" /></label>
+            <label for="co-ctx"><span>每轮平均上下文</span><output id="co-ctx-out">50K</output><input type="range" id="co-ctx" min="5" max="400" step="5" value="50" /></label>
+            <label for="co-hit"><span>缓存命中率</span><output id="co-hit-out">90%</output><input type="range" id="co-hit" min="0" max="98" step="1" value="90" /></label>
+            <label for="co-out"><span>每轮输出（含思考）</span><output id="co-out-out">2000</output><input type="range" id="co-out" min="200" max="10000" step="100" value="2000" /></label>
           </div>
           <div class="co-split" id="co-split"></div>
           <p class="co-warn" id="co-warn" hidden></p>

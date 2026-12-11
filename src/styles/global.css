@@ -59,22 +59,26 @@ html:not(.has-silk) body {
 }
 a { color: var(--apricot-2); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--apricot); outline-offset: 3px; border-radius: 4px; }
-.wrap { width: min(100% - 2.5rem, 78rem); margin-inline: auto; }
-.prose-wrap { width: min(100% - 2.5rem, 40rem); margin-inline: auto; }
+/* side margins grow to clear the notch and rounded corners in landscape */
+:root { --side: max(2.5rem, calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px) + 1.5rem)); }
+.wrap { width: min(100% - var(--side), 78rem); margin-inline: auto; }
+.prose-wrap { width: min(100% - var(--side), 40rem); margin-inline: auto; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .it { font-family: var(--italic); font-style: italic; font-weight: 400; }
 
 /* header floats over the silk */
-.site-head { position: absolute; top: 0; left: 0; right: 0; z-index: 10; }
+.site-head { position: absolute; top: 0; left: 0; right: 0; z-index: 10; padding-top: env(safe-area-inset-top, 0px); }
 .site-head .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.1rem; }
 .brand { font-family: var(--brand); font-weight: 600; font-size: 1.2rem; line-height: 1; color: var(--cream); text-decoration: none; letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: .5rem; }
 .brand svg { width: 1.6rem; height: 1.6rem; }
-.site-nav { display: flex; gap: 1.3rem; font-size: var(--s-1); }
-.site-nav a { color: var(--cream-2); text-decoration: none; padding-block: .5rem; }
-.site-nav a:hover { color: var(--cream); }
+.site-nav { display: flex; gap: .6rem; font-size: var(--s-1); }
+.site-nav a { color: var(--cream-2); text-decoration: none; padding: .75rem .35rem; }
+@media (hover: hover) { .site-nav a:hover { color: var(--cream); } }
 
 /* footer */
-.site-foot { position: relative; background: #0d0609; color: var(--muted); padding-block: 3rem; font-size: var(--s-1); }
+.site-foot { position: relative; background: #0d0609; color: var(--muted); padding-block: 3rem calc(3rem + env(safe-area-inset-bottom, 0px)); font-size: var(--s-1); }
+/* custom controls show their own pressed state; no grey flash on tap */
+button, summary, .btn { -webkit-tap-highlight-color: transparent; }
 .site-foot p { margin: .3rem 0; }
 .site-foot a { color: var(--cream-2); }
 .foot-mark { font-family: var(--brand); font-weight: 600; letter-spacing: -0.04em; font-size: clamp(3rem, 9vw, 6rem); line-height: 1; color: var(--cream); margin: 0 0 1.4rem !important; }
@@ -85,11 +89,11 @@ a { color: var(--apricot-2); text-underline-offset: 3px; }
   border: 1px solid var(--rule); background: rgba(251, 239, 227, .04); color: var(--cream);
   padding: .6rem 1.1rem; border-radius: 999px; transition: background-color .2s, border-color .2s, color .2s;
 }
-.btn:hover { border-color: var(--cream-2); background: rgba(251, 239, 227, .1); }
+@media (hover: hover) { .btn:hover { border-color: var(--cream-2); background: rgba(251, 239, 227, .1); } }
 .btn-solid, .btn[aria-checked="true"], .btn[aria-pressed="true"] { background: var(--cream); color: var(--ground); border-color: var(--cream); }
-.btn-solid:hover { background: var(--apricot-2); border-color: var(--apricot-2); color: var(--ground); }
+@media (hover: hover) { .btn-solid:hover { background: var(--apricot-2); border-color: var(--apricot-2); color: var(--ground); } }
 .btn-warm { background: var(--apricot); border-color: var(--apricot); color: var(--ground); font-weight: 700; }
-.btn-warm:hover { background: var(--apricot-2); border-color: var(--apricot-2); }
+@media (hover: hover) { .btn-warm:hover { background: var(--apricot-2); border-color: var(--apricot-2); } }
 
 /* ---------- page turns between pages (cross-document view transitions) ----------
    forward: the current page sinks back like a card in a stack, the next page rises

@@ -58,3 +58,41 @@ const description = firstPara ? firstPara.replace(/[*`\[\]()]/g, '').slice(0, 11
     </div>
   </main>
 </Base>
+
+<script>
+  // Checklists in the guide are real checkboxes: tap an item to tick it. Ticks are
+  // kept per chapter on this device, and a button clears them all.
+  const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('.prose .task-list-item > input[type="checkbox"]'));
+  if (boxes.length) {
+    const key = `agentcraft-checks:${location.pathname}`;
+    let saved: number[] = [];
+    try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch { /* storage may be blocked */ }
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'check-reset';
+    document.querySelector('.prose ul.contains-task-list')?.before(reset);
+    const save = () => {
+      const on = boxes.flatMap((b, i) => (b.checked ? [i] : []));
+      try { localStorage.setItem(key, JSON.stringify(on)); } catch { /* ignore */ }
+      reset.hidden = !on.length;
+      reset.textContent = `清空勾选（已勾 ${on.length} / ${boxes.length}）`;
+    };
+    boxes.forEach((box, i) => {
+      const li = box.parentElement!;
+      const label = document.createElement('label');
+      // the item's own text goes into the label; a nested list stays outside it
+      while (box.nextSibling && !(box.nextSibling instanceof HTMLElement && /^(UL|OL)$/.test(box.nextSibling.tagName))) label.append(box.nextSibling);
+      box.disabled = false;
+      box.checked = saved.includes(i);
+      label.prepend(box);
+      li.prepend(label);
+      li.classList.toggle('done', box.checked);
+      box.addEventListener('change', () => { li.classList.toggle('done', box.checked); save(); });
+    });
+    reset.addEventListener('click', () => {
+      boxes.forEach((b) => { b.checked = false; b.parentElement!.parentElement!.classList.remove('done'); });
+      save();
+    });
+    save();
+  }
+</script>
