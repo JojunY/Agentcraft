@@ -1,4 +1,3 @@
-import { createEdgeGlow } from './edgeglow';
 // Homepage interactions. Plain DOM, no framework.
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
@@ -75,23 +74,20 @@ function initStory() {
    fills, a ripple runs inward on failure (red) and on pass (green), then it fades.
    The words live in the window: a side panel on desktop, a drawer on phones. */
 function initGlowSheet() {
-  const canvas = $<HTMLCanvasElement>('#edge-glow');
+  const glow = $('#edge-glow');
   const sheet = $('#sheet');
   const story = $('#xunhuan');
   const now = $('#term-now');
-  if (!canvas || !sheet || !story) return;
-  const glow = createEdgeGlow(canvas);
-  if (!glow) canvas.classList.add('css-glow');
+  if (!glow || !sheet || !story) return;
   const COL: Record<string, string> = { you: '#fbefe3', model: '#c7a8ff', tool: '#ff8a4c', fail: '#ff6159', pass: '#a8e6bd', verify: '#a8e6bd' };
+  const PAIR: Record<string, string> = { model: '#ff8a4c', tool: '#c7a8ff' };
   // Active from the moment step 1 is more than half on screen until step 10 has
   // been scrolled a little way past. Checked on every scroll frame, not with a
   // section-wide observer, so it reacts as soon as the steps themselves move.
   const steps = $$('.story-step');
   let active = false, step = -1, ticking = false;
   const show = () => {
-    const on = active && step >= 0;
-    glow?.show(on);
-    canvas.classList.toggle('on', on);
+    glow.classList.toggle('on', active && step >= 0);
     sheet.classList.toggle('away', !active);
   };
   const measure = () => {
@@ -112,11 +108,16 @@ function initGlowSheet() {
     const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
     const changed = d.n !== step;
     step = d.n;
-    document.documentElement.style.setProperty('--g1', COL[d.who] || '#7a6470');
-    glow?.role(d.who);
-    glow?.context(d.total);
-    if (changed && d.who === 'fail') glow?.flash('fail');
-    if (changed && d.who === 'verify') glow?.flash('pass');
+    const c1 = COL[d.who] || '#7a6470';
+    const root = document.documentElement.style;
+    root.setProperty('--g1', c1);
+    root.setProperty('--g2', PAIR[d.who] || c1);
+    root.setProperty('--gth', `${(2 + (d.total / 200) * 100 / 6).toFixed(1)}px`);
+    if (changed && (d.who === 'fail' || d.who === 'verify')) {
+      glow.classList.remove('flash');
+      void glow.offsetWidth;
+      glow.classList.add('flash');
+    }
     now.textContent = d.n < 0 ? '往下滑，任务就开始' : `${d.label}：${d.text}`;
     now.dataset.who = d.who;
     show();
