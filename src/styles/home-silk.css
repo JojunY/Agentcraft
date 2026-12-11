@@ -288,14 +288,24 @@
    colour rises from the bottom edge up the sides until it fills the frame; two
    copies of the light, one per colour, are masked against each other to do it.
    Left alone, the boundary drifts a little. It blinks on a failed test and when
-   the check passes. */
+   the check passes. On a phone the light is born in the drawer: the drawer rises,
+   its top edge lights, then the light flows up both sides; leaving, it drains back
+   down into the drawer before the drawer sinks away. */
 @property --gw { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@property --rv { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 .edge-glow {
-  --gc: #fbefe3; --gn: #c7a8ff; --gp: -20%; --er: 14px;
-  position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  --gc: #fbefe3; --gn: #c7a8ff; --gp: -20%; --er: 14px; --rv: 0%;
+  position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0;
   animation: gdrift 7s ease-in-out infinite alternate;
+  /* how far up the screen the light has reached, with a soft leading edge */
+  -webkit-mask-image: linear-gradient(to top, #000 calc(var(--rv) - 18%), transparent var(--rv));
+  mask-image: linear-gradient(to top, #000 calc(var(--rv) - 18%), transparent var(--rv));
+  /* leaving: drains back down into the drawer, quickly */
+  transition: --rv .45s cubic-bezier(.55, 0, .85, .35), opacity .15s linear .32s;
 }
-.edge-glow.on { opacity: 1; }
+/* arriving: waits for the drawer to land and light up, then flows up both sides */
+.edge-glow.on { --rv: 118%; opacity: 1; transition: --rv 1.1s cubic-bezier(.22, .8, .26, 1) .3s, opacity .2s linear .3s; }
+@media (min-width: 960px) { .edge-glow.on { transition-delay: .05s, .05s; } }
 .edge-glow i {
   --lo: calc(var(--gp) + var(--gw) - 16%); --hi: calc(var(--gp) + var(--gw) + 16%);
   position: absolute; inset: 0; border-radius: var(--er);
@@ -315,7 +325,10 @@
 @keyframes gdrift { from { --gw: -6%; } to { --gw: 6%; } }
 .edge-glow.flash i { animation: gblink .9s ease-out; }
 @keyframes gblink { 0%, 60% { opacity: 1; } 30% { opacity: .2; } }
-@media (prefers-reduced-motion: reduce) { .edge-glow, .edge-glow.flash i { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .edge-glow, .edge-glow.flash i { animation: none; }
+  .edge-glow, .edge-glow.on { --rv: 118%; transition: opacity .3s; }
+}
 
 /* one-line "what is happening now" under the window's title bar, with a step counter */
 .term-nowrow { display: flex; align-items: center; gap: .6rem; margin: .7rem 0 .2rem; }
@@ -347,15 +360,23 @@
     --peek: 106px; --gd: #fbefe3;
     position: fixed; left: 8px; right: 8px; bottom: 0; top: auto; z-index: 30;
     transform: translateY(var(--sy, calc(100% - var(--peek))));
-    transition: transform .5s cubic-bezier(.3, 1.15, .4, 1);
+    transition: transform .5s cubic-bezier(.3, 1.15, .4, 1), opacity .3s;
   }
   .story-sticky.open { transform: translateY(var(--sy, 0px)); }
   .story-sticky.teasing { transform: translateY(calc(100% - var(--peek) - 150px)); transition-duration: .55s; }
   .story-sticky.dragging { transition: none; }
-  .story-sticky.away { transform: translateY(115%); }
+  .story-sticky.arrive { transition: transform .75s cubic-bezier(.16, 1, .3, 1), opacity .35s ease-out; }
+  .story-sticky.away { transform: translateY(115%); opacity: 0; transition: transform .45s cubic-bezier(.55, 0, .8, .3) .22s, opacity .2s linear .45s; }
+  /* the drawer's top light: lights once the drawer is nearly up, goes out first when it leaves */
+  .story-sticky::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 22px 22px 0 0; pointer-events: none;
+    box-shadow: none;
+    transition: opacity .45s ease-out .22s;
+  }
+  .story-sticky.away::before { opacity: 0; transition: opacity .2s linear .2s; }
   .story-sticky .term {
     max-height: 88vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding-top: 1.4rem;
-    box-shadow: 0 -10px 34px -12px var(--gd), 0 -1px 0 0 var(--gd);
+    box-shadow: none;
   }
   .story-sticky .term-log { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .now-more { display: inline-flex; }

@@ -108,9 +108,17 @@ function initGlowSheet() {
   // been scrolled a little way past. Checked on every scroll frame, not with a
   // section-wide observer, so it reacts as soon as the steps themselves move.
   let active = false, step = -1, ticking = false;
+  let arriveT = 0;
   const show = () => {
     glow.classList.toggle('on', active && step >= 0);
+    const wasAway = sheet.classList.contains('away');
     sheet.classList.toggle('away', !active);
+    // coming back in uses its own, softer motion than opening and closing
+    if (wasAway && active) {
+      sheet.classList.add('arrive');
+      clearTimeout(arriveT);
+      arriveT = window.setTimeout(() => sheet.classList.remove('arrive'), 800);
+    }
   };
   const paint = (tops: number[], vh: number) => {
     const line = vh * 0.6;
@@ -168,7 +176,7 @@ function initGlowSheet() {
       if (sheet.classList.contains('open') || !active) return;
       sheet.classList.add('teasing');
       setTimeout(() => sheet.classList.remove('teasing'), 900);
-    }, 650);
+    }, 1450);
   }
 
   // ---- phone: a drawer with two states, peek and open; one tap switches ----
