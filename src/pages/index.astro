@@ -97,7 +97,7 @@ const stairs = [
       </div>
       <div class="wrap story-grid">
         <div class="story-sticky" id="sheet">
-          <button class="sheet-grab" id="sheet-grab" type="button" aria-label="拉起 agent 窗口，看完整日志"><i></i></button>
+          <button class="sheet-grab" id="sheet-grab" type="button" aria-label="展开 agent 窗口，看完整日志" aria-expanded="false"><i></i></button>
           <div class="term" id="term">
             <div class="term-bar">
               <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -129,7 +129,7 @@ const stairs = [
       </div>
     </section>
 
-    <div class="edge-glow" id="edge-glow" aria-hidden="true"><i></i><i></i></div>
+    <canvas class="edge-glow" id="edge-glow" aria-hidden="true"></canvas>
 
     <!-- FLIP FIGURES -->
     <section class="figures" aria-labelledby="fig-title">

@@ -1,3 +1,4 @@
+import { createEdgeGlow } from './edgeglow';
 // Homepage interactions. Plain DOM, no framework.
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
@@ -69,19 +70,25 @@ function initStory() {
 }
 
 /* ---------- edge light + drawer ----------
-   The edge of the screen glows while the agent works: colour = who is acting,
-   thickness = context used; red flash on failure, a green flash on pass, then it goes dark.
-   The words live in a drawer that grows out of that light (phone) or in the side window (desktop). */
+   The screen edge lights up while the agent works, in the manner of Apple
+   Intelligence: hue leans to whoever is acting, the band thickens as context
+   fills, a ripple runs inward on failure (red) and on pass (green), then it fades.
+   The words live in the window: a side panel on desktop, a drawer on phones. */
 function initGlowSheet() {
-  const glow = $('#edge-glow');
+  const canvas = $<HTMLCanvasElement>('#edge-glow');
   const sheet = $('#sheet');
   const story = $('#xunhuan');
   const now = $('#term-now');
-  if (!glow || !sheet || !story) return;
+  if (!canvas || !sheet || !story) return;
+  const glow = createEdgeGlow(canvas);
+  if (!glow) canvas.classList.add('css-glow');
   const COL: Record<string, string> = { you: '#fbefe3', model: '#c7a8ff', tool: '#ff8a4c', fail: '#ff6159', pass: '#a8e6bd', verify: '#a8e6bd' };
-  const PAIR: Record<string, string> = { model: '#ff8a4c', tool: '#c7a8ff', you: '#c7a8ff' };
   let inView = false, step = -1;
-  const show = () => glow.classList.toggle('on', inView && step >= 0 && step <= 8);
+  const show = () => {
+    const on = inView && step >= 0 && step <= 8;
+    glow?.show(on);
+    canvas.classList.toggle('on', on);
+  };
   new IntersectionObserver((es) => {
     inView = es[0].isIntersecting;
     show();
@@ -90,72 +97,65 @@ function initGlowSheet() {
 
   document.addEventListener('loop:step', (e) => {
     const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
+    const changed = d.n !== step;
     step = d.n;
-    const c1 = COL[d.who] || '#7a6470';
-    const root = document.documentElement.style;
-    root.setProperty('--g1', c1);
-    root.setProperty('--g2', PAIR[d.who] || c1);
-    root.setProperty('--gth', `${(2 + (d.total / 200) * 22).toFixed(1)}px`);
+    document.documentElement.style.setProperty('--g1', COL[d.who] || '#7a6470');
+    glow?.role(d.who);
+    glow?.context(d.total);
+    if (changed && d.who === 'fail') glow?.flash('fail');
+    if (changed && d.who === 'verify') glow?.flash('pass');
     now.textContent = d.n < 0 ? '往下滑，任务就开始' : `${d.label}：${d.text}`;
     now.dataset.who = d.who;
-    glow.classList.remove('flash');
-    void glow.offsetWidth;
-    if (d.who === 'fail' || d.who === 'verify') glow.classList.add('flash');
     show();
   });
 
-  // ---- phone: the window becomes a drawer with three resting heights ----
+  // ---- phone: a drawer with two states, peek and open; one tap switches ----
   const mq = window.matchMedia('(max-width: 959px)');
   const grab = $<HTMLButtonElement>('#sheet-grab');
   const bar = $('.term-bar', sheet);
-  const PEEK = 96;
-  let snap = 0;
-  const snaps = () => { const h = sheet.offsetHeight; return [h - PEEK, h * 0.42, 0]; };
-  const setY = (y: number) => sheet.style.setProperty('--sy', `${y}px`);
-  const goto = (i: number) => {
-    snap = Math.max(0, Math.min(2, i));
+  let open = false;
+  const set = (o: boolean) => {
+    open = o;
     sheet.classList.remove('dragging');
-    setY(snaps()[snap]);
-    sheet.dataset.snap = String(snap);
-    grab.setAttribute('aria-label', snap === 2 ? '收起 agent 窗口' : '拉起 agent 窗口，看完整日志');
+    sheet.classList.toggle('open', o);
+    sheet.style.removeProperty('--sy');
+    grab.setAttribute('aria-expanded', String(o));
+    grab.setAttribute('aria-label', o ? '收起 agent 窗口' : '展开 agent 窗口，看完整日志');
   };
-  const reset = () => { if (mq.matches) goto(snap); else sheet.style.removeProperty('--sy'); };
-  mq.addEventListener('change', reset);
-  window.addEventListener('resize', () => { if (mq.matches) setY(snaps()[snap]); });
-  reset();
+  mq.addEventListener('change', () => set(false));
+  set(false);
 
-  let y0 = 0, base = 0, t0 = 0, dragging = false, moved = false;
+  let y0 = 0, t0 = 0, dragging = false, moved = false, h = 0, peek = 0;
   const down = (e: PointerEvent) => {
     if (!mq.matches) return;
     dragging = true; moved = false; y0 = e.clientY; t0 = performance.now();
-    base = snaps()[snap];
+    h = sheet.offsetHeight; peek = h - parseFloat(getComputedStyle(sheet).getPropertyValue('--peek') || '96');
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
     if (!dragging) return;
     const dy = e.clientY - y0;
-    if (Math.abs(dy) > 5) moved = true;
+    if (Math.abs(dy) > 6) moved = true;
     if (!moved) return;
     sheet.classList.add('dragging');
-    setY(Math.max(0, Math.min(snaps()[0], base + dy)));
+    const base = open ? 0 : peek;
+    sheet.style.setProperty('--sy', `${Math.max(0, Math.min(peek, base + dy))}px`);
   };
   const up = (e: PointerEvent) => {
     if (!dragging) return;
     dragging = false;
-    if (!moved) { goto(snap === 2 ? 0 : snap + 1); return; }
+    if (!moved) { set(!open); return; }
     const dy = e.clientY - y0, v = dy / Math.max(1, performance.now() - t0);
-    const cur = base + dy;
-    let i = snaps().map((p, j) => [Math.abs(p - cur), j]).sort((a, b) => a[0] - b[0])[0][1];
-    if (v < -0.6) i = Math.max(i, snap + 1);
-    if (v > 0.6) i = Math.min(i, snap - 1);
-    goto(i);
+    const pos = (open ? 0 : peek) + dy;
+    set(v < -0.5 ? true : v > 0.5 ? false : pos < peek / 2);
   };
-  [grab, bar].forEach((el) => {
+  [grab, bar, now].forEach((el) => {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', () => { dragging = false; goto(snap); });
+    el.addEventListener('pointercancel', () => { dragging = false; set(open); });
   });
+  grab.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(!open); } });
 }
 
 /* ---------- flip cards ---------- */

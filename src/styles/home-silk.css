@@ -53,8 +53,7 @@
 .term-phase[data-who="fail"] { background: var(--red); color: var(--ground); }
 .term-phase[data-who="pass"], .term-phase[data-who="verify"] { background: var(--mint); color: var(--ground); }
 .term-phase[data-who="you"] { background: var(--cream); color: var(--ground); }
-.term-log { list-style: none; margin: 0; padding: .7rem 0; font-family: var(--mono); font-size: .8rem; line-height: 1.55; display: flex; flex-direction: column; gap: .35rem; justify-content: flex-end; height: 15.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 1.6rem); mask-image: linear-gradient(transparent, #000 1.6rem); }
-@media (max-width: 959px) { .term-log { height: 6.4rem; } }
+.term-log { list-style: none; margin: 0; padding: .7rem 0; font-family: var(--mono); font-size: .8rem; line-height: 1.55; display: flex; flex-direction: column; gap: .35rem; justify-content: flex-start; min-height: 2rem; overflow: hidden; }
 .term-log li { display: grid; grid-template-columns: 2.6rem 1fr; gap: .5rem; color: #d8c6c0; animation: logIn .35s ease-out both; }
 .term-log li .t { font-family: var(--sans); font-weight: 700; font-size: .75rem; }
 .term-log .who-you .t { color: var(--cream); }
@@ -282,23 +281,11 @@
 .tn { font-family: var(--italic); font-style: italic; font-size: 1.35rem; line-height: 1; color: var(--apricot); }
 .toc-list a:hover .tn { color: #a8381f; }
 
-/* ---------- edge light ---------- */
-@property --gang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-:root { --g1: #ff8a4c; --g2: #c7a8ff; --gth: 3px; }
-.edge-glow { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; transition: opacity .8s; }
-.edge-glow.on { opacity: 1; }
-.edge-glow i {
-  position: absolute; inset: 0; border-radius: 18px; padding: var(--gth);
-  background: conic-gradient(from var(--gang), var(--g1), var(--g2), var(--g1), var(--g2), var(--g1));
-  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: gspin 5s linear infinite; transition: padding .6s;
-}
-.edge-glow i:first-child { filter: blur(1px); opacity: .9; }
-.edge-glow i:last-child { filter: blur(18px); opacity: .75; padding: calc(var(--gth) * 2.4); }
-@keyframes gspin { to { --gang: 360deg; } }
-.edge-glow.flash i { animation: gspin 5s linear infinite, gflash .9s ease-out; }
-@keyframes gflash { 0% { opacity: 1; } 25% { opacity: .2; } 55% { opacity: 1; } }
+/* ---------- edge light (drawn by src/scripts/edgeglow.ts) ---------- */
+:root { --g1: #ff8a4c; }
+.edge-glow { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 25; pointer-events: none; }
+.edge-glow.css-glow { opacity: 0; transition: opacity .8s, box-shadow .6s; box-shadow: inset 0 0 50px 6px var(--g1); }
+.edge-glow.css-glow.on { opacity: .8; }
 
 /* one-line "what is happening now" under the window's title bar */
 .term-now { margin: .7rem 0 0; font-size: .85rem; line-height: 1.5; color: var(--cream); min-height: 1.5em; transition: color .3s; }
@@ -308,24 +295,29 @@
 .term-now[data-who="model"] { color: var(--lilac); }
 .sheet-grab { display: none; }
 
-/* ---------- phone: the window is a drawer that grows out of the light ---------- */
+/* ---------- phone: the window is a drawer that grows out of the light ----------
+   Two states. Peek shows the title bar and the "now" line; open shows everything,
+   sized to its content so there is no empty gap. */
 @media (max-width: 959px) {
   .story { padding-bottom: 8rem; }
   .story-sticky {
+    --peek: 116px;
     position: fixed; left: 8px; right: 8px; bottom: 0; top: auto; z-index: 30;
-    height: min(80vh, 620px); transform: translateY(var(--sy, calc(100% - 96px)));
+    max-height: 86vh; transform: translateY(var(--sy, calc(100% - var(--peek))));
     transition: transform .5s cubic-bezier(.3, 1.15, .4, 1);
   }
+  .story-sticky.open { transform: translateY(var(--sy, 0px)); }
   .story-sticky.dragging { transition: none; }
   .story-sticky.away { transform: translateY(110%); }
   .story-sticky .term {
-    height: 100%; display: flex; flex-direction: column; border-radius: 22px 22px 0 0; padding-top: 1.4rem;
-    box-shadow: 0 -10px 34px -12px var(--g1), 0 -1px 0 0 var(--g1);
-    transition: box-shadow .6s;
+    max-height: 86vh; display: flex; flex-direction: column; border-radius: 22px 22px 0 0; padding-top: 1.4rem;
+    box-shadow: 0 -10px 34px -12px var(--g1), 0 -1px 0 0 var(--g1); transition: box-shadow .6s;
   }
-  .story-sticky .term-log { height: auto; flex: 1; min-height: 0; }
+  .story-sticky .term-log { height: auto; flex: 0 1 auto; min-height: 0; overflow-y: auto; justify-content: flex-start; -webkit-mask-image: none; mask-image: none; }
+  .story-sticky .term-log:empty { display: none; }
   .story-sticky .term-ctx { flex: none; }
-  .sheet-grab { display: block; position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%); width: 90px; height: 26px; border: 0; background: none; padding: 0; cursor: grab; touch-action: none; }
-  .sheet-grab i { display: block; width: 42px; height: 5px; margin: 9px auto 0; border-radius: 9px; background: rgba(251, 239, 227, .3); }
-  .story-sticky .term-bar { touch-action: none; cursor: grab; }
+  .sheet-grab { display: block; position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%); width: 90px; height: 26px; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; }
+  .sheet-grab i { display: block; width: 42px; height: 5px; margin: 9px auto 0; border-radius: 9px; background: rgba(251, 239, 227, .3); transition: transform .3s; }
+  .story-sticky.open .sheet-grab i { transform: scaleX(.7); }
+  .story-sticky .term-bar, .story-sticky .term-now { touch-action: none; cursor: pointer; }
 }
