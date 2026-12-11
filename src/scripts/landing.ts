@@ -68,61 +68,93 @@ function initStory() {
   fill([['k-prefix', PREFIX]]);
 }
 
-/* ---------- the agent window folds into an island ----------
-   One glyph carries three signals, the way a phone status bar merges battery,
-   signal and wifi: the ring is context used, the dot colour is who is acting,
-   and the dot's shape is the state (breathing, a cross on failure, a tick on pass).
-   The island stays in the window's own sticky slot, so it never drifts while scrolling. */
-function initIsland() {
-  const term = $('#term');
-  const island = $<HTMLButtonElement>('#island');
-  if (!term || !island) return;
-  const minBtn = $<HTMLButtonElement>('#term-min');
-  const ring = $('#isl-ring'), dot = $('#isl-dot'), text = $('#isl-text'), kEl = $('#isl-k');
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  const morph = (fn: () => void) => (doc.startViewTransition && !reduce ? doc.startViewTransition(fn) : fn());
-
-  let folded = false;
-  const setFolded = (on: boolean) => {
-    if (on === folded) return;
-    morph(() => {
-      folded = on;
-      term.classList.toggle('is-island', on);
-      island.tabIndex = on ? 0 : -1;
-      minBtn.tabIndex = on ? -1 : 0;
-    });
-    setTimeout(() => (on ? island : minBtn).focus({ preventScroll: true }), reduce ? 0 : 420);
-  };
-  minBtn.addEventListener('click', () => setFolded(true));
-  island.addEventListener('click', () => setFolded(false));
-
-  // the first time the window settles on screen, point at the fold button once
-  let hinted = false;
+/* ---------- edge light + drawer ----------
+   The edge of the screen glows while the agent works: colour = who is acting,
+   thickness = context used; red flash on failure, a green flash on pass, then it goes dark.
+   The words live in a drawer that grows out of that light (phone) or in the side window (desktop). */
+function initGlowSheet() {
+  const glow = $('#edge-glow');
+  const sheet = $('#sheet');
+  const story = $('#xunhuan');
+  const now = $('#term-now');
+  if (!glow || !sheet || !story) return;
+  const COL: Record<string, string> = { you: '#fbefe3', model: '#c7a8ff', tool: '#ff8a4c', fail: '#ff6159', pass: '#a8e6bd', verify: '#a8e6bd' };
+  const PAIR: Record<string, string> = { model: '#ff8a4c', tool: '#c7a8ff', you: '#c7a8ff' };
+  let inView = false, step = -1;
+  const show = () => glow.classList.toggle('on', inView && step >= 0 && step <= 8);
   new IntersectionObserver((es) => {
-    if (hinted || reduce || !es[0].isIntersecting) return;
-    hinted = true;
-    term.classList.add('hint');
-    setTimeout(() => term.classList.remove('hint'), 2800);
-  }, { threshold: 0.9 }).observe(term);
+    inView = es[0].isIntersecting;
+    show();
+    sheet.classList.toggle('away', !inView);
+  }, { rootMargin: '-20% 0px -30% 0px' }).observe(story);
 
-  let shrinkTimer = 0;
   document.addEventListener('loop:step', (e) => {
     const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
-    ring.style.strokeDasharray = `${Math.max(2, (d.total / 200) * 100).toFixed(1)} 100`;
-    dot.dataset.who = d.who;
-    term.dataset.state = d.who === 'fail' ? 'fail' : d.who === 'verify' || d.who === 'pass' ? 'pass' : d.n >= 0 ? 'run' : '';
-    kEl.textContent = `${Math.round(d.total)}K`;
-    if (d.n < 0) { text.textContent = '待命'; return; }
-    // grow for a moment to show what just happened, then settle back to the short form
-    text.textContent = `${d.label}：${d.text}`;
-    island.classList.remove('flash');
-    void island.offsetWidth;
-    island.classList.add('expand', 'flash');
-    clearTimeout(shrinkTimer);
-    shrinkTimer = window.setTimeout(() => {
-      island.classList.remove('expand');
-      text.textContent = d.who === 'fail' ? '失败，重试中' : d.who === 'verify' ? '检查通过' : d.n >= 9 ? '已交回' : `${d.label}在做`;
-    }, 1900);
+    step = d.n;
+    const c1 = COL[d.who] || '#7a6470';
+    const root = document.documentElement.style;
+    root.setProperty('--g1', c1);
+    root.setProperty('--g2', PAIR[d.who] || c1);
+    root.setProperty('--gth', `${(2 + (d.total / 200) * 22).toFixed(1)}px`);
+    now.textContent = d.n < 0 ? '往下滑，任务就开始' : `${d.label}：${d.text}`;
+    now.dataset.who = d.who;
+    glow.classList.remove('flash');
+    void glow.offsetWidth;
+    if (d.who === 'fail' || d.who === 'verify') glow.classList.add('flash');
+    show();
+  });
+
+  // ---- phone: the window becomes a drawer with three resting heights ----
+  const mq = window.matchMedia('(max-width: 959px)');
+  const grab = $<HTMLButtonElement>('#sheet-grab');
+  const bar = $('.term-bar', sheet);
+  const PEEK = 96;
+  let snap = 0;
+  const snaps = () => { const h = sheet.offsetHeight; return [h - PEEK, h * 0.42, 0]; };
+  const setY = (y: number) => sheet.style.setProperty('--sy', `${y}px`);
+  const goto = (i: number) => {
+    snap = Math.max(0, Math.min(2, i));
+    sheet.classList.remove('dragging');
+    setY(snaps()[snap]);
+    sheet.dataset.snap = String(snap);
+    grab.setAttribute('aria-label', snap === 2 ? '收起 agent 窗口' : '拉起 agent 窗口，看完整日志');
+  };
+  const reset = () => { if (mq.matches) goto(snap); else sheet.style.removeProperty('--sy'); };
+  mq.addEventListener('change', reset);
+  window.addEventListener('resize', () => { if (mq.matches) setY(snaps()[snap]); });
+  reset();
+
+  let y0 = 0, base = 0, t0 = 0, dragging = false, moved = false;
+  const down = (e: PointerEvent) => {
+    if (!mq.matches) return;
+    dragging = true; moved = false; y0 = e.clientY; t0 = performance.now();
+    base = snaps()[snap];
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    if (!dragging) return;
+    const dy = e.clientY - y0;
+    if (Math.abs(dy) > 5) moved = true;
+    if (!moved) return;
+    sheet.classList.add('dragging');
+    setY(Math.max(0, Math.min(snaps()[0], base + dy)));
+  };
+  const up = (e: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false;
+    if (!moved) { goto(snap === 2 ? 0 : snap + 1); return; }
+    const dy = e.clientY - y0, v = dy / Math.max(1, performance.now() - t0);
+    const cur = base + dy;
+    let i = snaps().map((p, j) => [Math.abs(p - cur), j]).sort((a, b) => a[0] - b[0])[0][1];
+    if (v < -0.6) i = Math.max(i, snap + 1);
+    if (v > 0.6) i = Math.min(i, snap - 1);
+    goto(i);
+  };
+  [grab, bar].forEach((el) => {
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', () => { dragging = false; goto(snap); });
   });
 }
 
@@ -415,7 +447,7 @@ function initCost() {
 }
 
 initStory();
-initIsland();
+initGlowSheet();
 initFlips();
 initPaths();
 initContext();

@@ -96,27 +96,15 @@ const stairs = [
         <p class="sub">一个修 bug 的任务，往下滑一步走一步。留意那块格子：每一步的内容都会留在上下文里。</p>
       </div>
       <div class="wrap story-grid">
-        <div class="story-sticky">
+        <div class="story-sticky" id="sheet">
+          <button class="sheet-grab" id="sheet-grab" type="button" aria-label="拉起 agent 窗口，看完整日志"><i></i></button>
           <div class="term" id="term">
             <div class="term-bar">
               <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="term-title">agent：修登录页 bug</span>
               <span class="term-phase" id="term-phase">待命</span>
-              <button class="term-min" id="term-min" type="button" data-tip="收成一颗胶囊，它会在里面接着跑" aria-label="收成胶囊，agent 在里面继续运行">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
             </div>
-            <button class="island" id="island" type="button" aria-label="展开 agent 窗口" tabindex="-1">
-              <svg class="isl-glyph" viewBox="0 0 32 32" aria-hidden="true">
-                <circle cx="16" cy="16" r="13" class="isl-track" />
-                <circle cx="16" cy="16" r="13" class="isl-ring" id="isl-ring" pathLength="100" />
-                <circle cx="16" cy="16" r="5.5" class="isl-dot" id="isl-dot" />
-                <path d="M11.5 16.5l3 3 6-6.5" class="isl-check" />
-                <path d="M12.5 12.5l7 7M19.5 12.5l-7 7" class="isl-x" />
-              </svg>
-              <span class="isl-text" id="isl-text">待命</span>
-              <span class="isl-k" id="isl-k">14K</span>
-            </button>
+            <p class="term-now" id="term-now" aria-live="polite">往下滑，任务就开始</p>
             <ol class="term-log" id="term-log" aria-live="polite"></ol>
             <div class="term-ctx">
               <div class="term-ctx-head"><span>上下文</span><span id="term-k">14K / 200K</span></div>
@@ -140,6 +128,8 @@ const stairs = [
         <a class="more" href={ch('12')}>细读：第 12 章 Agent 循环与 loop engineering</a>
       </div>
     </section>
+
+    <div class="edge-glow" id="edge-glow" aria-hidden="true"><i></i><i></i></div>
 
     <!-- FLIP FIGURES -->
     <section class="figures" aria-labelledby="fig-title">
