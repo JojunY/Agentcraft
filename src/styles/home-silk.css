@@ -282,12 +282,13 @@
 .toc-list a:hover .tn { color: #a8381f; }
 
 /* ---------- edge light ----------
-   Ambient light along the screen edge, like the light strips in a car cabin: a
-   hairline with a lighter core and a soft glow spilling inward. Each step has a
-   colour (who is acting). Scrolling towards the next step, its colour rises from
-   the bottom edge up the sides until it fills the frame, so the light moves with
-   your thumb. Left alone, the boundary drifts a little and the glow breathes.
-   It blinks on a failed test and when the check passes. */
+   Ambient light along the screen edge, built exactly like the drawer's top edge:
+   a 1px line in the full colour plus the same 34px soft glow, turned inward.
+   Each step has a colour (who is acting). Scrolling towards the next step, its
+   colour rises from the bottom edge up the sides until it fills the frame; two
+   copies of the light, one per colour, are masked against each other to do it.
+   Left alone, the boundary drifts a little. It blinks on a failed test and when
+   the check passes. */
 @property --gw { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
 .edge-glow {
   --gc: #fbefe3; --gn: #c7a8ff; --gp: -20%; --er: 14px;
@@ -296,25 +297,25 @@
 }
 .edge-glow.on { opacity: 1; }
 .edge-glow i {
-  position: absolute; inset: 0; border-radius: var(--er); padding: 1.5px;
-  background: linear-gradient(to top, var(--gn) calc(var(--gp) + var(--gw) - 16%), var(--gc) calc(var(--gp) + var(--gw) + 16%));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  --lo: calc(var(--gp) + var(--gw) - 16%); --hi: calc(var(--gp) + var(--gw) + 16%);
+  position: absolute; inset: 0; border-radius: var(--er);
+  box-shadow: inset 0 0 0 1px var(--col), inset 0 0 34px -2px var(--col);
 }
 .edge-glow i.c {
-  background: linear-gradient(to top, color-mix(in oklab, var(--gn) 70%, #fff) calc(var(--gp) + var(--gw) - 16%), color-mix(in oklab, var(--gc) 70%, #fff) calc(var(--gp) + var(--gw) + 16%));
-  opacity: .95;
+  --col: var(--gc);
+  -webkit-mask-image: linear-gradient(to top, transparent var(--lo), #000 var(--hi));
+  mask-image: linear-gradient(to top, transparent var(--lo), #000 var(--hi));
 }
-.edge-glow i.b { padding: 5px; filter: blur(14px); opacity: .7; animation: gbreathe 5.5s ease-in-out infinite alternate; }
+.edge-glow i.n {
+  --col: var(--gn);
+  -webkit-mask-image: linear-gradient(to top, #000 var(--lo), transparent var(--hi));
+  mask-image: linear-gradient(to top, #000 var(--lo), transparent var(--hi));
+}
 @media (max-width: 700px) { .edge-glow { --er: 38px; } }
 @keyframes gdrift { from { --gw: -6%; } to { --gw: 6%; } }
-@keyframes gbreathe { from { opacity: .5; } to { opacity: .85; } }
-.edge-glow.flash i.c { animation: gblink .9s ease-out; }
-.edge-glow.flash i.b { animation: gblinkb .9s ease-out; }
-@keyframes gblink { 0%, 60% { opacity: 1; } 30% { opacity: .25; } }
-@keyframes gblinkb { 0% { opacity: 1; } 30% { opacity: .2; } 60% { opacity: 1; } 100% { opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { .edge-glow, .edge-glow i.b, .edge-glow.flash i { animation: none; } }
+.edge-glow.flash i { animation: gblink .9s ease-out; }
+@keyframes gblink { 0%, 60% { opacity: 1; } 30% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .edge-glow, .edge-glow.flash i { animation: none; } }
 
 /* one-line "what is happening now" under the window's title bar, with a step counter */
 .term-nowrow { display: flex; align-items: center; gap: .6rem; margin: .7rem 0 .2rem; }
