@@ -58,7 +58,7 @@ function initStory() {
     const last = steps[n];
     phase.textContent = n < 0 ? '待命' : last.dataset.label!;
     phase.dataset.who = n < 0 ? '' : last.dataset.who!;
-    document.dispatchEvent(new CustomEvent('loop:step', { detail: { n, who: n < 0 ? '' : last.dataset.who, total } }));
+    document.dispatchEvent(new CustomEvent('loop:step', { detail: { n, who: n < 0 ? '' : last.dataset.who, label: n < 0 ? '' : last.dataset.label, text: n < 0 ? '' : last.dataset.text, total } }));
   }
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) show(Number((e.target as HTMLElement).dataset.i)); });
@@ -68,102 +68,61 @@ function initStory() {
   fill([['k-prefix', PREFIX]]);
 }
 
-/* ---------- picture-in-picture: swipe the terminal to the edge ---------- */
-function initPip() {
+/* ---------- the agent window folds into an island ----------
+   One glyph carries three signals, the way a phone status bar merges battery,
+   signal and wifi: the ring is context used, the dot colour is who is acting,
+   and the dot's shape is the state (breathing, a cross on failure, a tick on pass).
+   The island stays in the window's own sticky slot, so it never drifts while scrolling. */
+function initIsland() {
   const term = $('#term');
-  const tab = $<HTMLButtonElement>('#pip-tab');
-  const story = $('#xunhuan');
-  if (!term || !tab || !story) return;
-  const bar = $('.term-bar', term);
+  const island = $<HTMLButtonElement>('#island');
+  if (!term || !island) return;
   const minBtn = $<HTMLButtonElement>('#term-min');
-  const dot = $('#pip-dot'), kEl = $('#pip-k'), fill = $('#pip-fill'), label = $('#pip-label');
-  let stashed = false, inView = false;
-  const showTab = () => { tab.hidden = !(stashed && inView); };
-  let nudged = false;
-  new IntersectionObserver((es) => { inView = es[0].isIntersecting; showTab(); }).observe(story);
-  // the first time the window settles on screen, it leans right once to show it can be swiped away
+  const ring = $('#isl-ring'), dot = $('#isl-dot'), text = $('#isl-text'), kEl = $('#isl-k');
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  const morph = (fn: () => void) => (doc.startViewTransition && !reduce ? doc.startViewTransition(fn) : fn());
+
+  let folded = false;
+  const setFolded = (on: boolean) => {
+    if (on === folded) return;
+    morph(() => {
+      folded = on;
+      term.classList.toggle('is-island', on);
+      island.tabIndex = on ? 0 : -1;
+      minBtn.tabIndex = on ? -1 : 0;
+    });
+    setTimeout(() => (on ? island : minBtn).focus({ preventScroll: true }), reduce ? 0 : 420);
+  };
+  minBtn.addEventListener('click', () => setFolded(true));
+  island.addEventListener('click', () => setFolded(false));
+
+  // the first time the window settles on screen, point at the fold button once
+  let hinted = false;
   new IntersectionObserver((es) => {
-    if (nudged || reduce || !es[0].isIntersecting) return;
-    nudged = true;
-    term.classList.add('nudge');
-    setTimeout(() => term.classList.remove('nudge'), 2600);
+    if (hinted || reduce || !es[0].isIntersecting) return;
+    hinted = true;
+    term.classList.add('hint');
+    setTimeout(() => term.classList.remove('hint'), 2800);
   }, { threshold: 0.9 }).observe(term);
 
-  const stash = () => {
-    if (stashed) return;
-    stashed = true;
-    term.style.transition = 'transform .45s cubic-bezier(.3,.8,.2,1), opacity .45s';
-    term.style.transform = 'translateX(115%)';
-    term.style.opacity = '0';
-    setTimeout(() => { story.classList.add('pip-stashed'); showTab(); tab.classList.add('enter'); }, reduce ? 0 : 380);
-  };
-  const restore = () => {
-    if (!stashed) return;
-    stashed = false;
-    tab.classList.remove('enter');
-    showTab();
-    story.classList.remove('pip-stashed');
-    term.style.transition = 'none';
-    term.style.transform = 'translateX(115%)';
-    term.style.opacity = '0';
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      term.style.transition = 'transform .5s cubic-bezier(.3,.8,.2,1), opacity .4s';
-      term.style.transform = '';
-      term.style.opacity = '';
-    }));
-  };
-  minBtn.addEventListener('click', stash);
-  tab.addEventListener('click', restore);
-
-  // swipe right on the title bar to stash, like tucking away a video window
-  let x0 = 0, t0 = 0, dx = 0, drag = false;
-  bar.addEventListener('pointerdown', (e) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    drag = true; x0 = e.clientX; t0 = performance.now(); dx = 0;
-    bar.setPointerCapture(e.pointerId);
-    term.style.transition = 'none';
-  });
-  bar.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    dx = Math.max(-20, e.clientX - x0);
-    term.style.transform = `translateX(${dx}px) rotate(${dx * 0.01}deg)`;
-    term.style.opacity = String(1 - Math.max(0, dx) / (term.offsetWidth * 1.4));
-  });
-  const end = () => {
-    if (!drag) return;
-    drag = false;
-    const v = dx / Math.max(1, performance.now() - t0);
-    if (dx > term.offsetWidth * 0.3 || v > 0.6) stash();
-    else {
-      term.style.transition = 'transform .4s cubic-bezier(.3,.8,.2,1), opacity .3s';
-      term.style.transform = '';
-      term.style.opacity = '';
-    }
-  };
-  bar.addEventListener('pointerup', end);
-  bar.addEventListener('pointercancel', end);
-
-  // swipe the tab left to bring the window back
-  let tx = 0;
-  tab.addEventListener('pointerdown', (e) => { tx = e.clientX; });
-  tab.addEventListener('pointerup', (e) => { if (tx - e.clientX > 24) restore(); });
-
-  // the stashed tab keeps reporting, like an agent running in the background
-  let flashTimer = 0;
+  let shrinkTimer = 0;
   document.addEventListener('loop:step', (e) => {
-    const { n, who, total } = (e as CustomEvent).detail as { n: number; who: string; total: number };
-    dot.dataset.who = who;
-    kEl.textContent = `${Math.round(total)}K`;
-    fill.style.height = `${Math.min(100, (total / 200) * 100)}%`;
-    if (!stashed) return;
-    clearTimeout(flashTimer);
-    tab.classList.remove('ping-pass', 'ping-fail');
-    void tab.offsetWidth;
-    if (who === 'fail') { tab.classList.add('ping-fail'); label.textContent = '测试失败，重试中'; }
-    else if (who === 'verify') { tab.classList.add('ping-pass'); label.textContent = '检查通过'; }
-    else if (n >= 9) label.textContent = '已交回';
-    else label.textContent = '后台运行';
-    flashTimer = window.setTimeout(() => { if (n < 9) label.textContent = '后台运行'; }, 2600);
+    const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
+    ring.style.strokeDasharray = `${Math.max(2, (d.total / 200) * 100).toFixed(1)} 100`;
+    dot.dataset.who = d.who;
+    term.dataset.state = d.who === 'fail' ? 'fail' : d.who === 'verify' || d.who === 'pass' ? 'pass' : d.n >= 0 ? 'run' : '';
+    kEl.textContent = `${Math.round(d.total)}K`;
+    if (d.n < 0) { text.textContent = '待命'; return; }
+    // grow for a moment to show what just happened, then settle back to the short form
+    text.textContent = `${d.label}：${d.text}`;
+    island.classList.remove('flash');
+    void island.offsetWidth;
+    island.classList.add('expand', 'flash');
+    clearTimeout(shrinkTimer);
+    shrinkTimer = window.setTimeout(() => {
+      island.classList.remove('expand');
+      text.textContent = d.who === 'fail' ? '失败，重试中' : d.who === 'verify' ? '检查通过' : d.n >= 9 ? '已交回' : `${d.label}在做`;
+    }, 1900);
   });
 }
 
@@ -456,7 +415,7 @@ function initCost() {
 }
 
 initStory();
-initPip();
+initIsland();
 initFlips();
 initPaths();
 initContext();
