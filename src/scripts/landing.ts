@@ -64,19 +64,29 @@ function initStory() {
     phase.dataset.who = n < 0 ? '' : last.dataset.who!;
     document.dispatchEvent(new CustomEvent('loop:step', { detail: { n, who: n < 0 ? '' : last.dataset.who, label: n < 0 ? '' : last.dataset.label, text: n < 0 ? '' : last.dataset.text, total } }));
   }
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => { if (e.isIntersecting) show(Number((e.target as HTMLElement).dataset.i)); });
-  }, { rootMargin: '-58% 0px -40% 0px' });
-  steps.forEach((s) => io.observe(s));
+  // a step is current once its top has passed 60% of the screen height; the edge
+  // light measures against the same line, so words and light never disagree
+  let queued = false;
+  const pick = () => {
+    queued = false;
+    const line = window.innerHeight * 0.6;
+    let n = -1;
+    steps.forEach((s, i) => { if (s.getBoundingClientRect().top < line) n = i; });
+    show(n);
+  };
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
   show(-1);
   fill([['k-prefix', PREFIX]]);
+  pick();
 }
 
 /* ---------- edge light + drawer ----------
-   The screen edge lights up while the agent works, in the manner of Apple
-   Intelligence: hue leans to whoever is acting, the band thickens as context
-   fills, a ripple runs inward on failure (red) and on pass (green), then it fades.
-   The words live in the window: a side panel on desktop, a drawer on phones. */
+   The screen edge is lit like the ambient light in a car cabin. Each step has a
+   colour for whoever is acting; between two steps the next colour rises from the
+   bottom edge in step with the scroll, so the light is never a hard switch. The
+   words live in the window: a side panel on desktop, a drawer on phones. */
 function initGlowSheet() {
   const glow = $('#edge-glow');
   const sheet = $('#sheet');
@@ -86,23 +96,44 @@ function initGlowSheet() {
   const count = $('#now-count');
   if (!glow || !sheet || !story) return;
   const COL: Record<string, string> = { you: '#fbefe3', model: '#c7a8ff', tool: '#ff8a4c', fail: '#ff6159', pass: '#a8e6bd', verify: '#a8e6bd' };
-  const PAIR: Record<string, string> = { model: '#ff8a4c', tool: '#c7a8ff' };
+  const steps = $$('.story-step');
+  const col = steps.map((s) => COL[s.dataset.who!] || '#fbefe3');
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a: string, b: string, t: number) => {
+    const x = rgb(a), y = rgb(b);
+    return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
+  };
+  const ease = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
   // Active from the moment step 1 is more than half on screen until step 10 has
   // been scrolled a little way past. Checked on every scroll frame, not with a
   // section-wide observer, so it reacts as soon as the steps themselves move.
-  const steps = $$('.story-step');
   let active = false, step = -1, ticking = false;
   const show = () => {
     glow.classList.toggle('on', active && step >= 0);
     sheet.classList.toggle('away', !active);
   };
+  const paint = (tops: number[], vh: number) => {
+    const line = vh * 0.6;
+    let i = -1;
+    tops.forEach((t, k) => { if (t < line) i = k; });
+    if (i < 0) i = 0;
+    const last = i === steps.length - 1;
+    const cur = col[i], nxt = last ? cur : col[i + 1];
+    // hold the step's own colour for the first quarter, then let the next one rise
+    const t = last ? 0 : ease(((line - tops[i]) / (tops[i + 1] - tops[i]) - 0.25) / 0.75);
+    glow.style.setProperty('--gc', cur);
+    glow.style.setProperty('--gn', nxt);
+    glow.style.setProperty('--gp', `${(-20 + 140 * t).toFixed(1)}%`);
+    // the drawer sits at the bottom, where the new colour arrives first
+    sheet.style.setProperty('--gd', mix(cur, nxt, ease(t / 0.35)));
+  };
   const measure = () => {
     ticking = false;
     const vh = window.innerHeight;
-    const first = steps[0].getBoundingClientRect();
-    const lastStep = steps[steps.length - 1].getBoundingClientRect();
-    const next = first.top < vh * 0.5 && lastStep.top > vh * 0.22;
+    const tops = steps.map((s) => s.getBoundingClientRect().top);
+    const next = tops[0] < vh * 0.5 && tops[tops.length - 1] > vh * 0.22;
     if (next !== active) { active = next; show(); if (active) tease(); }
+    if (active) paint(tops, vh);
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(measure); } };
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -114,11 +145,6 @@ function initGlowSheet() {
     const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
     const changed = d.n !== step;
     step = d.n;
-    const c1 = COL[d.who] || '#7a6470';
-    const root = document.documentElement.style;
-    root.setProperty('--g1', c1);
-    root.setProperty('--g2', PAIR[d.who] || c1);
-    root.setProperty('--gth', `${(2 + (d.total / 200) * 100 / 6).toFixed(1)}px`);
     if (changed && (d.who === 'fail' || d.who === 'verify')) {
       glow.classList.remove('flash');
       void glow.offsetWidth;
