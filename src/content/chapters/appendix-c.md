@@ -58,5 +58,11 @@ order: 29
 | SDD | Spec-driven development，以规格为事实来源 |
 | Lethal trifecta | 私有数据 + 不可信内容 + 对外通信 |
 | AAIF | Linux 基金会下的 Agentic AI Foundation |
+| Prompt caching | 缓存请求的固定前缀，后续请求按低价读取 |
+| Tool search | 工具定义按需搜索加载，不必全部放进上下文 |
+| A2A | agent 之间通信的开放协议 |
+| Context anxiety | 模型以为上下文快满了，提前收尾 |
+| Advisor | 执行模型在中途向更强模型请教的角色 |
+| Task budget | 给整个 agent 循环的建议性 token 预算 |
 
 整理于 2026-12-10。文中的产品状态以这一天为准，beta 和 research preview 功能变化最快。

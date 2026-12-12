@@ -73,6 +73,12 @@ Claude API 与 Managed Agents 文档
 - Outcomes：https://platform.claude.com/docs/en/managed-agents/define-outcomes
 - Dynamic workflows（workflow runs）：https://platform.claude.com/docs/en/managed-agents/workflow-runs
 - Agent SDK sessions：https://code.claude.com/docs/en/agent-sdk/sessions
+- Task budgets：https://platform.claude.com/docs/en/build-with-claude/task-budgets
+- 中途 system 消息和工具切换：https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
+- Advisor tool：https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool
+- Workload Identity Federation：https://platform.claude.com/docs/en/manage-claude/workload-identity-federation
+- 模型退役：https://platform.claude.com/docs/en/about-claude/model-deprecations
+- Claude Code dynamic workflows：https://code.claude.com/docs/en/workflows
 
 演讲（YouTube 的 AI Engineer 频道）
 
@@ -80,7 +86,7 @@ Claude API 与 Managed Agents 文档
 - Claude for Long-Horizon Tasks — Lance Martin（2026-07，World's Fair）
 - Tokens Should Have Jobs — Katelyn Lesse、Angela Jiang（2026-07，World's Fair）
 - Your Old Prompts Are Making Claude Worse — Lance Martin（2026）
-- Why One Agent Isn't Enough: Flows, UltraCode and Running 1,000 Agents — CJ Avilla、Harrison Stall（2026 下半年）
+- Why One Agent Isn't Enough: Flows, UltraCode and Running 1,000 Agents — CJ Avilla、Harrison Stall（2026-10）
 
 其他来源
 
@@ -102,3 +108,8 @@ Claude API 与 Managed Agents 文档
 - A2A 加入 AAIF：https://aaif.io/blog/a2a-joins-aaif
 - Donating Agent Skills to the Agentic AI Foundation：https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation
 - Temporal 的 AI 文档：https://docs.temporal.io/ai
+- IBM：What is loop engineering?（2026-07）：https://www.ibm.com/think/topics/loop-engineering
+- Agentic coding is straining CI（Anthropic，2026-09）：https://claude.com/resources/articles/agentic-coding-is-straining-ci-heres-how-we-scaled-test-impact-analysis-at-anthropic
+- Building agents with the Claude Agent SDK（2025-09）：https://claude.com/blog/building-agents-with-the-claude-agent-sdk
+- OWASP Top 10 for Agentic Applications（2025-12）：https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
+- Design Patterns for Securing LLM Agents against Prompt Injections（Beurer-Kellner 等，2025-06）：https://arxiv.org/abs/2506.08837

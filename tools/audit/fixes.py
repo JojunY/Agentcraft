@@ -11,13 +11,13 @@ async def main():
         ev=pg.evaluate
         # checklist
         await pg.goto(B+'/ch/ch24/', wait_until='load'); await pg.wait_for_timeout(500)
-        n=await ev("document.querySelectorAll('.task-list-item input:not([disabled])').length"); ok('checkboxes enabled', n==32, n)
+        n=await ev("document.querySelectorAll('.task-list-item input:not([disabled])').length"); ok('checkboxes enabled', n==35, n)
         await ev("document.querySelectorAll('.task-list-item label')[1].scrollIntoView({block:'center'})")
         await pg.tap('.task-list-item label >> nth=1'); await pg.tap('.task-list-item label >> nth=4'); await pg.wait_for_timeout(200)
         ok('tap ticks', await ev("[...document.querySelectorAll('.task-list-item input')].filter(b=>b.checked).length")==2)
         await pg.reload(wait_until='load'); await pg.wait_for_timeout(300)
         ok('ticks kept', await ev("[...document.querySelectorAll('.task-list-item input')].map((b,i)=>b.checked?i:-1).filter(i=>i>=0).join()")=='1,4')
-        ok('reset label', '2 / 32' in await ev("document.querySelector('.check-reset').textContent"), await ev("document.querySelector('.check-reset').textContent"))
+        ok('reset label', '2 / 35' in await ev("document.querySelector('.check-reset').textContent"), await ev("document.querySelector('.check-reset').textContent"))
         ok('no bullets', await ev("getComputedStyle(document.querySelector('.task-list-item')).listStyleType")=='none')
         await ev("document.querySelector('.check-reset').scrollIntoView({block:'center'})"); await pg.tap('.check-reset'); await pg.wait_for_timeout(200)
         ok('reset clears', await ev("[...document.querySelectorAll('.task-list-item input')].filter(b=>b.checked).length")==0 and await ev("document.querySelector('.check-reset').hidden"))

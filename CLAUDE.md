@@ -120,6 +120,14 @@ with relative links (used to publish claude.ai previews).
 - Flip cards: hidden face inert; "全部翻面" label reflects the next action.
 - 432 straight quotes → “ ” (source and generated).
 
+## Content reviews
+
+`docs/reviews/2026-12-13-*.md`: three expert reviews (facts checked against
+primary sources, omissions, readability, filler). All "必须修改" and "建议修改" items
+were applied on 2026-12-13, except: Cowork is not named (described as the Claude
+app taking on longer tasks). Re-check facts against the docs before the next
+"截至" update.
+
 ## Still to do (owner, manually — the sandbox proxy returned 403)
 
 1. Rename the GitHub repo `chess` → `agentcraft`.
