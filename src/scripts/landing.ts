@@ -164,7 +164,13 @@ function initGlowSheet() {
     const vh = window.innerHeight;
     const tops = steps.map((s) => s.getBoundingClientRect().top);
     const next = tops[0] < vh * 0.5 && tops[tops.length - 1] > vh * 0.22;
-    if (next !== active) { active = next; show(); if (active) tease(); }
+    if (next !== active) {
+      active = next;
+      // leaving the story closes the drawer, so it comes back as the small peek, not covering the page
+      if (!active) set(false);
+      show();
+      if (active) tease();
+    }
     if (active) paint(tops, vh);
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(measure); } };
