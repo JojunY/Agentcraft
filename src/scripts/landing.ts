@@ -164,7 +164,13 @@ function initGlowSheet() {
     const vh = window.innerHeight;
     const tops = steps.map((s) => s.getBoundingClientRect().top);
     const next = tops[0] < vh * 0.5 && tops[tops.length - 1] > vh * 0.22;
-    if (next !== active) { active = next; show(); if (active) tease(); }
+    if (next !== active) {
+      active = next;
+      // leaving the story closes the drawer, so it comes back as the small peek, not covering the page
+      if (!active) set(false);
+      show();
+      if (active) tease();
+    }
     if (active) paint(tops, vh);
   };
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(measure); } };
@@ -260,25 +266,33 @@ function initGlowSheet() {
 
 /* ---------- flip cards ---------- */
 function initFlips() {
+  const all = $<HTMLButtonElement>('#myths-all');
+  const myths = $$('#w-myths [data-flip]');
+  // the button always says what a click will do, also after cards were flipped one by one
+  const syncAll = () => {
+    if (all) all.textContent = myths.every((c) => c.classList.contains('is-flipped')) ? '全部翻回' : '全部翻面';
+  };
   $$('[data-flip]').forEach((card) => {
     const btn = $<HTMLButtonElement>('.flip-btn', card);
+    const back = $('.back', card);
     const set = (on: boolean) => {
       card.classList.toggle('is-flipped', on);
       btn.setAttribute('aria-pressed', String(on));
       btn.textContent = on ? '翻回' : '翻面';
+      // the hidden face's link stays out of the tab order and away from screen readers
+      back.inert = !on;
+      syncAll();
     };
     card.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('a')) return;
       set(!card.classList.contains('is-flipped'));
     });
     (card as any)._set = set;
+    set(false);
   });
-  const all = $<HTMLButtonElement>('#myths-all');
   if (all) all.addEventListener('click', () => {
-    const cards = $$('#w-myths [data-flip]');
-    const on = cards.some((c) => !c.classList.contains('is-flipped'));
-    cards.forEach((c, i) => setTimeout(() => (c as any)._set(on), reduce ? 0 : i * 70));
-    all.textContent = on ? '全部翻回' : '全部翻面';
+    const on = myths.some((c) => !c.classList.contains('is-flipped'));
+    myths.forEach((c, i) => setTimeout(() => (c as any)._set(on), reduce ? 0 : i * 70));
   });
 }
 

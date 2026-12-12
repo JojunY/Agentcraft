@@ -70,7 +70,9 @@ void main(){
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
   size();
-  window.addEventListener('resize', size);
+  // resizing clears the canvas; draw again at once, or it stays blank until the
+  // next frame, which with reduced motion only comes on the next scroll
+  window.addEventListener('resize', () => { size(); kick(); });
 
   let mx = 0, my = 0, tx = 0, ty = 0;
   window.addEventListener('pointermove', (e) => {
