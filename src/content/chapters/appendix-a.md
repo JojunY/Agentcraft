@@ -10,7 +10,7 @@ order: 27
 - 2025-08：AGENTS.md 推出。
 - 2025-09：Anthropic《Effective context engineering for AI agents》《Writing effective tools for agents》。
 - 2025-10：Agent Skills 随 Claude 推出；Claude Code 推出 plugins。
-- 2025-11：《Code execution with MCP》；《Effective harnesses for long-running agents》；"Don't Build Agents, Build Skills Instead" 演讲。
+- 2025-11：《Code execution with MCP》；《Effective harnesses for long-running agents》；“Don't Build Agents, Build Skills Instead” 演讲。
 - 2025-12：AAIF 成立（MCP、goose、AGENTS.md）；Agent Skills 作为开放标准发布（12-18）。
 - 2026-01：《Demystifying evals for AI agents》；《Building multi-agent systems: when and how to use them》。
 - 2026-02：OpenAI《Harness engineering》；Claude Code agent teams（实验性）。

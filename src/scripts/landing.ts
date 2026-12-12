@@ -337,7 +337,7 @@ function initContext() {
       const dropped = total() - kept.reduce((x, b) => x + b.k, 0);
       if (dropped <= 0) { msg.textContent = '没有可压缩的对话。'; return; }
       blocks = [...kept, { c: 'k-sum', k: Math.max(3, Math.round(dropped * 0.08)) }];
-      msg.textContent = `压缩：${Math.round(dropped)}K 的历史换成了一段摘要（亮绿色）。窗口空出来了，但摘要会丢细节，"不要做 X"这类约束最容易丢。硬约束要写进文件，压缩后重新读进来。`;
+      msg.textContent = `压缩：${Math.round(dropped)}K 的历史换成了一段摘要（亮绿色）。窗口空出来了，但摘要会丢细节，“不要做 X”这类约束最容易丢。硬约束要写进文件，压缩后重新读进来。`;
     } else if (a === 'clear') {
       blocks = blocks.filter((b) => b.fixed);
       msg.textContent = '/clear：只留下固定的部分。换话题时这样做最干净，之前的进展要先写进文件。';
@@ -356,9 +356,9 @@ function initContext() {
 
 /* ---------- skill tree ---------- */
 const skills = [
-  { id: 'report', name: 'weekly-report', desc: '按团队格式写周报，从 Jira 拉本周完成的任务。用户说"写周报"时使用。', body: 3.2, ref: ['references/template.md', 1.1], script: 'scripts/jira_export.py' },
+  { id: 'report', name: 'weekly-report', desc: '按团队格式写周报，从 Jira 拉本周完成的任务。用户说“写周报”时使用。', body: 3.2, ref: ['references/template.md', 1.1], script: 'scripts/jira_export.py' },
   { id: 'test', name: 'add-test', desc: '给指定函数补单元测试，跟随项目已有的测试风格，写完跑一遍。', body: 2.4, ref: ['references/conventions.md', 0.9], script: 'scripts/run_tests.sh' },
-  { id: 'deploy', name: 'deploy-check', desc: '上线前检查清单：迁移、开关、回滚方案。用户说"准备上线"时使用。', body: 2.8, ref: ['references/rollback.md', 1.4], script: null },
+  { id: 'deploy', name: 'deploy-check', desc: '上线前检查清单：迁移、开关、回滚方案。用户说“准备上线”时使用。', body: 2.8, ref: ['references/rollback.md', 1.4], script: null },
   { id: 'pdf', name: 'pdf', desc: '读取、拆分、合并、填写 PDF 文件。', body: 4.5, ref: ['forms.md', 2.0], script: 'scripts/fill_form.py' },
 ] as const;
 function initSkill() {
@@ -369,7 +369,7 @@ function initSkill() {
       <div class="sk-row loaded"><span><span class="sk-name">${s.name}/</span><span class="sk-desc">${esc(s.desc)}</span></span><span class="sk-k">0.1K</span></div>
       <div class="sk-body"><div>
         <div class="sk-row sk-file loaded"><span>SKILL.md<span class="sk-tag">读入正文</span><span class="sk-desc">简介和任务匹配上了，才打开正文</span></span><span class="sk-k">${s.body}K</span></div>
-        <div class="sk-row sk-file loaded"><span>${s.ref[0]}<span class="sk-tag">用到时读</span><span class="sk-desc">正文里写着"遇到这种情况读这个文件"</span></span><span class="sk-k">${s.ref[1]}K</span></div>
+        <div class="sk-row sk-file loaded"><span>${s.ref[0]}<span class="sk-tag">用到时读</span><span class="sk-desc">正文里写着“遇到这种情况读这个文件”</span></span><span class="sk-k">${s.ref[1]}K</span></div>
         ${s.script ? `<div class="sk-row sk-file"><span>${s.script}<span class="sk-tag run">直接运行</span><span class="sk-desc">只有输出进上下文，代码本身不读</span></span><span class="sk-k">0</span></div>` : ''}
       </div></div>
     </div>`).join('');
@@ -444,7 +444,7 @@ function initSplit() {
         <div class="sp-arrow">只交出产物<br/>和完成标准</div>
         <div class="sp-node"><span class="sp-box verifier">verifier</span><span class="sp-sub">不看构建过程，上下文小，判断独立</span></div>
       </div>`;
-      note.textContent = '拆分的边界放在"需要的上下文不同"的地方，而不是"工种不同"的地方。';
+      note.textContent = '拆分的边界放在“需要的上下文不同”的地方，而不是“工种不同”的地方。';
     }
   };
   radioGroup($$('[data-sp]'), (b) => render(b.dataset.sp!));

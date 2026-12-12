@@ -94,7 +94,7 @@ Claude API 与 Managed Agents 文档
   https://cognition.ai/blog/dont-build-multi-agents
 - Simon Willison：The lethal trifecta（2025-06）
   https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
-- Geoffrey Huntley：Ralph Wiggum as a "software engineer"
+- Geoffrey Huntley：Ralph Wiggum as a “software engineer”
   https://ghuntley.com/ralph/
 - GitHub Spec Kit：https://github.github.com/spec-kit/
 - MCP 2026-07-28 变更说明：https://modelcontextprotocol.io/specification/2026-07-28/changelog
