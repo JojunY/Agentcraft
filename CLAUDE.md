@@ -10,7 +10,10 @@ A Chinese-language guide site, **agentcraft**, teaching AI agents from first use
 to engineering practice (25 chapters, principles, 3 appendices), with an
 interactive homepage. Deployed to GitHub Pages under the base path `/agentcraft`.
 
-- Repo: `JojunY/chess`, to be renamed `agentcraft` (see "Still to do").
+- Repo: `JojunY/Agentcraft` (renamed from `chess`; capital A). Live site:
+  https://jojuny.github.io/Agentcraft/ — the deploy workflow takes the base path
+  from the repo name, so it is `/Agentcraft` in production (paths are
+  case-sensitive; `/agentcraft` 404s there).
 - Stack: Astro 5 static site, content collection (glob loader), vanilla TS.
 - No framework UI, no CSS framework.
 
@@ -128,10 +131,11 @@ were applied on 2026-12-13, except: Cowork is not named (described as the Claude
 app taking on longer tasks). Re-check facts against the docs before the next
 "截至" update.
 
-## Still to do (owner, manually — the sandbox proxy returned 403)
+## Still to do
 
-1. Rename the GitHub repo `chess` → `agentcraft`.
-2. Settings → Pages → Source: **GitHub Actions**.
+Done by the owner: repo renamed, Pages deploying via GitHub Actions (every
+push to main deploys in under a minute). If a lowercase URL is wanted, rename
+the repo to `agentcraft` (lowercase); nothing in the code needs to change.
 
 Ideas offered but not started: on wide screens, a sticky per-chapter outline
 beside the text that highlights the current section. Real-device check of the
