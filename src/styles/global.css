@@ -72,7 +72,7 @@ a { color: var(--apricot-2); text-underline-offset: 3px; }
 .brand { font-family: var(--brand); font-weight: 600; font-size: 1.2rem; line-height: 1; color: var(--cream); text-decoration: none; letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: .5rem; }
 .brand svg { width: 1.6rem; height: 1.6rem; }
 .site-nav { display: flex; gap: .6rem; font-size: var(--s-1); }
-.site-nav a { color: var(--cream-2); text-decoration: none; padding: .75rem .35rem; }
+.site-nav a { color: var(--cream-2); text-decoration: none; padding: .75rem .35rem; white-space: nowrap; }
 @media (hover: hover) { .site-nav a:hover { color: var(--cream); } }
 
 /* footer */
