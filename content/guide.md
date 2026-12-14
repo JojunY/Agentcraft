@@ -180,7 +180,7 @@ Harness（行政和 IT）
 
 ### 2.1 上下文窗口
 
-是什么：模型一次能“看到”的全部内容，包括系统指令、你的消息、它的回复、工具返回的结果。它有大小上限，单位是 token（大约可以理解成“字块”，一个汉字大约一到两个 token，因模型而异）。Claude 现在的模型上限都是 100 万 token，但装得下不等于用得好（见下）。
+是什么：模型一次能“看到”的全部内容，包括系统指令、你的消息、它的回复、工具返回的结果。它有大小上限，单位是 token（大约可以理解成“字块”，一个汉字大约一到两个 token，因模型而异）。Claude 当前主力模型（21.2 里的四个）的上限都是 100 万 token，但装得下不等于用得好（见下）。
 
 ```
 上下文窗口（容量有限）
@@ -1637,10 +1637,10 @@ Effort（`effort` 参数）：
 |---|---|
 | 实现 | macOS 用 Seatbelt，Linux 用 bubblewrap |
 | 写 | 默认只能写工作目录等指定目录 |
-| 读 | 范围比写宽得多，`~/.ssh`、云凭证文件要用拒绝规则收紧 |
+| 读 | 范围比写宽得多。v2.1.341 起默认对沙箱里的命令隐藏 `~/.ssh`（公钥和 known_hosts 除外）、`~/.aws`、`~/.config/gcloud`、`~/.azure` 等常见凭证位置；`~/.npmrc`、`~/.kube/config`、GitHub CLI 等凭证仍可读，要用拒绝规则收紧 |
 | 环境变量 | 进程环境里的密钥，沙箱里的命令可能读到 |
 | 网络 | 经代理按域名白名单放行；直接 ssh、多数数据库驱动连不出去 |
-| 范围 | 只约束 Bash 命令及其子进程；内置文件工具、hooks、本地 MCP server 靠权限规则 |
+| 范围 | 只约束 Bash（以及 PowerShell、Monitor）命令及其子进程；Read 等内置文件工具靠权限规则（例如 `Read(~/.aws/**)` 的拒绝规则）；hooks 和本地 MCP server 在沙箱外运行，权限和你本人一样 |
 
 - 团队强制：在 managed settings 里强制开启沙箱，并关闭“沙箱里失败后不用沙箱重试”的选项，否则 agent 可以申请绕过。
 - 要把所有组件放进同一个边界，就把整个 agent 进程放进容器或虚拟机。
@@ -1835,7 +1835,7 @@ PR 评论（专用工具）+ 事件日志
   - `test-env-bootstrap`：相当于 init.sh，拉起依赖、灌入测试数据、跑冒烟测试
 - 只跑受影响的流程：Anthropic 2026-09-14 的文章《Agentic coding is straining CI》提到，半年里 CI 任务量涨了 25 倍、测试数量涨了 10 倍；测试选择服务先后打了三次补丁（加机器、分片、每天重启），分别撑了 70 天、29 天和不到 1 天，最后改成无状态的分布式设计。作者的建议是按两个季度涨 25 倍来做规划。测试 agent 本身也会制造大量 CI 负载，测试选择要从一开始就考虑。
 - Verifier 独立：输入是“流程规格 + 实际观测（日志、数据库状态、响应）”，不包括生成测试的过程；明确要求负向用例：失败路径、重试、幂等、超时；输出用 14.4 的固定 schema。被测流程的规格就是 spec（16.6）。
-- 调度类测试用 MCP Tasks 或持久化 workflow：这类测试可能要等几分钟到几小时，不要让 agent 循环轮询消耗 token。返回 task handle 后挂起，由持久化 workflow 定时用 `tasks/get` 查询（或等调度系统的回调），完成后用 session_id 唤醒 agent。
+- 调度类测试用 MCP Tasks 或持久化 workflow：这类测试可能要等几分钟到几小时，不要让 agent 循环轮询消耗 token。返回 task handle 后挂起，由持久化 workflow 定时用 `tasks/get` 查询（或等调度系统的回调），完成后用 session_id 唤醒 agent。只等几分钟的工具（跑一轮测试、一次构建），可以用 Claude API 的 async tools：先回一个“还在运行”的工具结果（`status: "running"`），Claude 接着做别的事，结果好了再补送回去（2026-12-09 起 Messages API 正式可用）。
 - 状态：session 日志存到 Firestore、Cloud SQL 或 GCS；每完成一个测试单元，写一条进度记录（`flow_id, status, evidence_links`）。
 - Eval 来源：历史线上事故和漏测的 bug。问题是“在当时那个 PR 上，这个 agent 能不能发现它？”
 - CI 和安全：按 16.7 在 CI 里运行；按 22.3 隔离凭证和出网；只拿测试环境的凭证，对生产环境只读或无权限；评论 PR、创建 issue 用专用工具并记录。
@@ -1880,7 +1880,7 @@ PR 评论（专用工具）+ 事件日志
 - 2026-09：Anthropic《Agentic coding is straining CI》（09-14）。
 - 2026-10：Managed Agents dynamic workflows（beta）；Agent Skills 捐给 AAIF（10-22）；《Building agents: When to fold subagents into your main agent loop》（10-22）；CJ Avilla 和 Harrison Stall 关于 Flows 和 UltraCode 的演讲（二手）。
 - 2026-11：《The components of agent memory》（11-06）。
-- 2026-12：FDE 13 步落地手册（12-07）。
+- 2026-12：FDE 13 步落地手册（12-07）；async tools（12-09）。
 
 作者的概括：每个阶段都把一类原本由人做的工作写进系统。2024 年是写指令，2025 年是组织上下文、搭 harness，2026 年是设计带退出条件的验证循环。同时，早期为弥补模型不足而加的机制正在被删掉（16.4）。
 
@@ -1958,6 +1958,7 @@ Claude API 与 Managed Agents 文档
 - Task budgets：https://platform.claude.com/docs/en/build-with-claude/task-budgets
 - 中途 system 消息和工具切换：https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
 - Advisor tool：https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool
+- Async tools：https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
 - Workload Identity Federation：https://platform.claude.com/docs/en/manage-claude/workload-identity-federation
 - 模型退役：https://platform.claude.com/docs/en/about-claude/model-deprecations
 - Claude Code dynamic workflows：https://code.claude.com/docs/en/workflows
@@ -2016,7 +2017,7 @@ Claude API 与 Managed Agents 文档
 | Workflow | 由代码决定执行路径、LLM 只负责其中步骤的流程 |
 | Rubric | 评分标准清单：逐条写明怎样算合格 |
 | Permission mode | 权限模式：manual、auto、plan 等 |
-| Plan mode | 只读、先出方案，批准后再执行 |
+| Plan mode | 以读为主、先出方案，批准后再改文件（不是严格只读，见 8.1） |
 | CLAUDE.md / AGENTS.md | 每次会话自动读入的项目说明 |
 | Sandbox | 沙箱：限制命令能写的目录和能连的网站 |
 | Worktree | git worktree：同一仓库的多个独立工作目录 |

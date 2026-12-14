@@ -76,6 +76,7 @@ Claude API 与 Managed Agents 文档
 - Task budgets：https://platform.claude.com/docs/en/build-with-claude/task-budgets
 - 中途 system 消息和工具切换：https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
 - Advisor tool：https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool
+- Async tools：https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
 - Workload Identity Federation：https://platform.claude.com/docs/en/manage-claude/workload-identity-federation
 - 模型退役：https://platform.claude.com/docs/en/about-claude/model-deprecations
 - Claude Code dynamic workflows：https://code.claude.com/docs/en/workflows
