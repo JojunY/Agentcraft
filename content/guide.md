@@ -1835,7 +1835,7 @@ PR 评论（专用工具）+ 事件日志
   - `test-env-bootstrap`：相当于 init.sh，拉起依赖、灌入测试数据、跑冒烟测试
 - 只跑受影响的流程：Anthropic 2026-09-14 的文章《Agentic coding is straining CI》提到，半年里 CI 任务量涨了 25 倍、测试数量涨了 10 倍；测试选择服务先后打了三次补丁（加机器、分片、每天重启），分别撑了 70 天、29 天和不到 1 天，最后改成无状态的分布式设计。作者的建议是按两个季度涨 25 倍来做规划。测试 agent 本身也会制造大量 CI 负载，测试选择要从一开始就考虑。
 - Verifier 独立：输入是“流程规格 + 实际观测（日志、数据库状态、响应）”，不包括生成测试的过程；明确要求负向用例：失败路径、重试、幂等、超时；输出用 14.4 的固定 schema。被测流程的规格就是 spec（16.6）。
-- 调度类测试用 MCP Tasks 或持久化 workflow：这类测试可能要等几分钟到几小时，不要让 agent 循环轮询消耗 token。返回 task handle 后挂起，由持久化 workflow 定时用 `tasks/get` 查询（或等调度系统的回调），完成后用 session_id 唤醒 agent。只等几分钟的工具（跑一轮测试、一次构建），可以用 Claude API 的 async tools：先回一个“还在运行”的工具结果（`status: "running"`），Claude 接着做别的事，结果好了再补送回去（2026-12-09 起 Messages API 正式可用）。
+- 调度类测试用 MCP Tasks 或持久化 workflow：这类测试可能要等几分钟到几小时，不要让 agent 循环轮询消耗 token。返回 task handle 后挂起，由持久化 workflow 定时用 `tasks/get` 查询（或等调度系统的回调），完成后用 session_id 唤醒 agent。只等几分钟的工具（跑一轮测试、一次构建），可以用 Claude API 的 async tools：先回一个“还在运行”的工具结果（`status: "running"`），Claude 接着做别的事，结果好了再补送回去（2026-12-09 起 Messages API 正式可用，Managed Agents 里是 beta）。
 - 状态：session 日志存到 Firestore、Cloud SQL 或 GCS；每完成一个测试单元，写一条进度记录（`flow_id, status, evidence_links`）。
 - Eval 来源：历史线上事故和漏测的 bug。问题是“在当时那个 PR 上，这个 agent 能不能发现它？”
 - CI 和安全：按 16.7 在 CI 里运行；按 22.3 隔离凭证和出网；只拿测试环境的凭证，对生产环境只读或无权限；评论 PR、创建 issue 用专用工具并记录。

@@ -121,7 +121,8 @@
 .fig-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .fig-grid li { height: 21rem; }
 .flip-fig { color: var(--ground); }
-.flip-fig .flip-btn:focus-visible { outline-color: var(--ground); }
+/* the ring takes the button's own colour: dark on the light cards, cream on the dark fourth one */
+.flip-fig .flip-btn:focus-visible { outline-color: currentColor; }
 .flip-fig .front { justify-content: space-between; background: linear-gradient(160deg, var(--apricot-2), var(--apricot) 55%, #c2452a); }
 .fig-grid li:nth-child(2) .front { background: linear-gradient(160deg, #fff6ec, var(--cream) 60%, #e9cdb8); }
 .fig-grid li:nth-child(3) .front { background: linear-gradient(160deg, #e2d2ff, var(--lilac) 55%, #7d5fc4); }
