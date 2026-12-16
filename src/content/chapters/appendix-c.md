@@ -22,7 +22,7 @@ order: 29
 | Workflow | 由代码决定执行路径、LLM 只负责其中步骤的流程 |
 | Rubric | 评分标准清单：逐条写明怎样算合格 |
 | Permission mode | 权限模式：manual、auto、plan 等 |
-| Plan mode | 只读、先出方案，批准后再执行 |
+| Plan mode | 以读为主、先出方案，批准后再改文件（不是严格只读，见 8.1） |
 | CLAUDE.md / AGENTS.md | 每次会话自动读入的项目说明 |
 | Sandbox | 沙箱：限制命令能写的目录和能连的网站 |
 | Worktree | git worktree：同一仓库的多个独立工作目录 |

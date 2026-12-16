@@ -69,6 +69,8 @@
 .pager a span { font-family: var(--italic); font-style: italic; font-weight: 400; font-size: 1.1rem; color: var(--ink-2); }
 @media (hover: hover) { .pager a:hover { background: var(--ink); color: var(--paper); } }
 @media (hover: hover) { .pager a:hover span { color: var(--apricot-2); } }
+@media (hover: hover) { :root[data-reading="night"] .pager a:hover span { color: #a8381f; } }
+.paper :focus-visible { outline-color: var(--paper-link); }
 .pager-next { text-align: right; }
 
 /* ---------- day / night reading ---------- */

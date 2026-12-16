@@ -63,6 +63,14 @@
     tip.textContent = isNight() ? '日读' : '夜读';
   };
   sync();
+  // a page restored from the back/forward cache keeps the theme it was left in;
+  // pick up a switch made on another page since then
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    try { const r = localStorage.getItem('agentcraft-reading'); if (r) root.dataset.reading = r; } catch {}
+    sync();
+    target = isNight() ? 1 : 0; // the orb eases to the restored theme
+  });
 
   const compile = (gl: WebGLRenderingContext, fs: string) => {
     const vs = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';

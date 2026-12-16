@@ -23,6 +23,6 @@ order: 27
 - 2026-09：Anthropic《Agentic coding is straining CI》（09-14）。
 - 2026-10：Managed Agents dynamic workflows（beta）；Agent Skills 捐给 AAIF（10-22）；《Building agents: When to fold subagents into your main agent loop》（10-22）；CJ Avilla 和 Harrison Stall 关于 Flows 和 UltraCode 的演讲（二手）。
 - 2026-11：《The components of agent memory》（11-06）。
-- 2026-12：FDE 13 步落地手册（12-07）。
+- 2026-12：FDE 13 步落地手册（12-07）；async tools（12-09）。
 
 作者的概括：每个阶段都把一类原本由人做的工作写进系统。2024 年是写指令，2025 年是组织上下文、搭 harness，2026 年是设计带退出条件的验证循环。同时，早期为弥补模型不足而加的机制正在被删掉（16.4）。

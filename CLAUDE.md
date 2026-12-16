@@ -121,6 +121,20 @@ with relative links (used to publish claude.ai previews).
 - Option groups (role=radio) support arrow keys, one tab stop each.
 - Skipped page-turn transitions no longer surface as errors.
 - Flip cards: hidden face inert; "全部翻面" label reflects the next action.
+- Silk background is redrawn on resize/rotation (with reduced motion it used
+  to stay blank until the next scroll).
+- Homepage init order (2026-12-14): `initGlowSheet()` runs before `initStory()`
+  so it hears the first `loop:step`, and its first `measure()` runs last;
+  reloading or coming Back mid-story used to leave the drawer at 0/10, light off.
+- Hero headline clears the header on 320px and landscape phones; nav labels
+  don't wrap one character per line.
+- Drawer handle also opens on a plain click (`e.detail === 0`): keyboard,
+  VoiceOver/TalkBack, switch and voice control.
+- Focus rings: on paper they use the link colour (2:1 before); on the figure
+  cards they take the button's own colour (dark on light cards, cream on the
+  dark fourth card). Night pager hover label stays readable.
+- A chapter restored from the back/forward cache picks up a theme switched on
+  another page (`pageshow`).
 - 432 straight quotes → “ ” (source and generated).
 
 ## Content reviews
@@ -128,14 +142,16 @@ with relative links (used to publish claude.ai previews).
 `docs/reviews/2026-12-13-*.md`: three expert reviews (facts checked against
 primary sources, omissions, readability, filler). All "必须修改" and "建议修改" items
 were applied on 2026-12-13, except: Cowork is not named (described as the Claude
-app taking on longer tasks). Re-check facts against the docs before the next
+app taking on longer tasks). `docs/reviews/2026-12-14-content.md`: full re-read;
+all of it applied (22.2 sandbox now hides `~/.ssh` and cloud credentials by
+default, Plan mode not strictly read-only in the glossary, async tools in 25.3
+and the timeline, 1M tokens only for the four current models). Re-check facts against the docs before the next
 "截至" update.
 
 ## Still to do
 
-Done by the owner: repo renamed, Pages deploying via GitHub Actions (every
-push to main deploys in under a minute). If a lowercase URL is wanted, rename
-the repo to `agentcraft` (lowercase); nothing in the code needs to change.
+Optional: for a lowercase URL, rename the repo to `agentcraft`; nothing in the
+code needs to change (every push to main deploys via GitHub Actions).
 
 Ideas offered but not started: on wide screens, a sticky per-chapter outline
 beside the text that highlights the current section. Real-device check of the

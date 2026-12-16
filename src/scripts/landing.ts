@@ -176,8 +176,6 @@ function initGlowSheet() {
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(measure); } };
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
-  measure();
-  show();
 
   document.addEventListener('loop:step', (e) => {
     const d = (e as CustomEvent).detail as { n: number; who: string; label: string; text: string; total: number };
@@ -261,7 +259,13 @@ function initGlowSheet() {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { dragging = false; set(open); });
   });
-  grab.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set(!open); } });
+  // clicks without a pointer tap behind them: keyboard, screen readers, switch and voice control
+  grab.addEventListener('click', (e) => { if (e.detail === 0) set(!open); });
+
+  // first paint last: arriving mid-story (reload, Back) uses the drawer and the
+  // tease, so everything above has to exist before measuring
+  measure();
+  show();
 }
 
 /* ---------- flip cards ---------- */
@@ -560,8 +564,8 @@ function initCost() {
   render();
 }
 
+initGlowSheet(); // listens for loop:step, so it must be ready before initStory sends the first one
 initStory();
-initGlowSheet();
 initFlips();
 initPaths();
 initContext();
