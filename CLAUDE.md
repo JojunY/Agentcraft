@@ -55,6 +55,12 @@ Rules that bit us before:
   pearl** (bottom-right orb with a reading-progress ring); the switch plays a
   silk sweep across the screen. Stored in `data-reading` on `<html>`.
 - Page turns: cross-document View Transitions, direction from `data-order`.
+- Chapter outline (2026-12-18): at >=1200px a sticky "本章大纲" sits left of the
+  text (`.ch-outline` in `[slug].astro`, styles in reading.css) and marks the
+  section being read with `aria-current="location"` once its heading passes 30%
+  of the screen height; clicking jumps there. Below 1200px (phones, landscape
+  phones, iPad) the folding "本章 N 节" list above the text is used instead.
+  Only chapters with 3+ sections have either.
 
 ### Homepage loop story ("Agent 是一个循环")
 10 steps of an agent fixing a login bug, with an **agent window**:
@@ -94,7 +100,7 @@ SITE_BASE=/agentcraft npx astro build --outDir dist-audit/agentcraft
 (cd dist-audit && python3 -m http.server 4330) &
 mkdir -p audit-out/w
 python3 tools/audit/crawl.py webkit-iphone      # also webkit-se, webkit-desktop, chromium-desktop
-python3 tools/audit/widgets.py iphone           # and: desktop  (23 checks each)
+python3 tools/audit/widgets.py iphone           # and: desktop  (24 / 23 checks)
 python3 tools/audit/fixes.py                    # 20 regression checks for past fixes
 ```
 crawl.py: every page → JS errors, failed requests, horizontal overflow, wide
@@ -102,6 +108,10 @@ elements, unnamed controls, broken images; writes audit-out/<profile>.json.
 Last full run: 30 pages × 4 setups clean; widgets 23/23 both; fixes 20/20.
 WebGL in headless needs Chromium flags
 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`.
+If the WebKit download is blocked (cloud sandbox), swap `p.webkit` for
+`p.chromium` in a copy of the scripts; under Chromium, crawl.py then flags the
+links inside the closed "本章 N 节" `<details>` as unnamed (empty `innerText`),
+which is a false positive.
 `tools/audit/relink.py <build> <dest>` turns a `SITE_BASE=/` build into a folder
 with relative links (used to publish claude.ai previews).
 
@@ -153,10 +163,9 @@ and the timeline, 1M tokens only for the four current models). Re-check facts ag
 Optional: for a lowercase URL, rename the repo to `agentcraft`; nothing in the
 code needs to change (every push to main deploys via GitHub Actions).
 
-Ideas offered but not started: on wide screens, a sticky per-chapter outline
-beside the text that highlights the current section. Real-device check of the
-drawer above the iPhone home indicator and recovery after app switching
-(only emulated so far).
+Real-device checks still open (only emulated so far): the drawer above the
+iPhone home indicator and recovery after app switching; the chapter outline
+on a real wide desktop browser (Safari included) with VoiceOver.
 
 ## Conventions
 

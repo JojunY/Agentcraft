@@ -80,8 +80,15 @@ async def run(prof):
         await tap('#pearl'); await pg.wait_for_timeout(1500)
         await ev("scrollTo(0, document.documentElement.scrollHeight*0.5)"); await pg.wait_for_timeout(400)
         ring=await ev("document.getElementById('pearl-ring').style.strokeDasharray"); ok('progress ring ~half', ring and 30<float(ring.replace(',',' ').split()[0].replace('px',''))<70, ring)
+        # wide screens (>=1200px) show the side outline instead of the folding list
+        side=await ev("(()=>{const o=document.querySelector('.ch-outline');return !!o&&getComputedStyle(o).display!=='none'})()")
+        ok('side outline only on wide screens', side==(prof!='iphone'), side)
+        if side:
+            href=await ev("document.querySelector('.ch-outline li:nth-child(3) a').getAttribute('href')"); await tap('.ch-outline li:nth-child(3) a'); await pg.wait_for_timeout(500)
+            cur=await ev("(()=>{const a=document.querySelector('.ch-outline a[aria-current]');return a&&a.getAttribute('href')})()")
+            ok('side outline jump marks the section', cur==href, f'{href} -> {cur}')
         det=await pg.query_selector('details')
-        if det:
+        if det and not side:
             await ev("document.querySelector('details').scrollIntoView()"); await tap('details > summary'); await pg.wait_for_timeout(200)
             ok('chapter outline opens', await ev("document.querySelector('details').open"))
             href=await ev("document.querySelector('details a').getAttribute('href')"); await tap('details a'); await pg.wait_for_timeout(500)
