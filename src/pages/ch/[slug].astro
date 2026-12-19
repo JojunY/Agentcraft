@@ -43,9 +43,19 @@ const description = firstPara ? firstPara.replace(/[*`\[\]()]/g, '').slice(0, 11
         </nav>
       )}
 
-      <article class="prose prose-wrap">
-        <Content />
-      </article>
+      <div class="ch-body">
+        {toc.length > 2 && (
+          <nav class="ch-outline" aria-label="本章大纲">
+            <p class="ch-outline-title" aria-hidden="true">本章大纲</p>
+            <ol>
+              {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+            </ol>
+          </nav>
+        )}
+        <article class="prose prose-wrap">
+          <Content />
+        </article>
+      </div>
 
       <nav class="prose-wrap pager" aria-label="上一章和下一章">
         {prev ? (
@@ -60,6 +70,35 @@ const description = firstPara ? firstPara.replace(/[*`\[\]()]/g, '').slice(0, 11
 </Base>
 
 <script>
+  // Wide screens: the outline beside the text marks the section being read. A section
+  // is current once its heading has passed 30% of the screen height, the same kind of
+  // line the homepage story uses. Narrow screens keep the folding list above the text.
+  const outline = document.querySelector<HTMLElement>('.ch-outline');
+  if (outline) {
+    const links = Array.from(outline.querySelectorAll<HTMLAnchorElement>('a'));
+    const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let current = -2, queued = false;
+    const pick = () => {
+      queued = false;
+      const line = window.innerHeight * 0.3;
+      let n = -1;
+      heads.forEach((h, i) => { if (h && h.getBoundingClientRect().top < line) n = i; });
+      if (n === current) return;
+      current = n;
+      links.forEach((a, i) => (i === n ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+      // a long outline scrolls inside itself so the current item stays in view
+      const a = links[n];
+      if (a && outline.scrollHeight > outline.clientHeight) {
+        const top = a.offsetTop - outline.clientHeight / 2;
+        outline.scrollTop = Math.max(0, top);
+      }
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    pick();
+  }
+
   // Checklists in the guide are real checkboxes: tap an item to tick it. Ticks are
   // kept per chapter on this device, and a button clears them all.
   const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('.prose .task-list-item > input[type="checkbox"]'));
